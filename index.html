@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -132,35 +131,25 @@ label {
   font-weight: 600;
 }
 
-/* ПОЛЯ ВВОДА */
-
-input:not([type="checkbox"]):not([type="file"]),
-textarea {
+input, textarea {
   width: 100%;
-  border: 1px solid #e8e8e8;
-  border-radius: 10px;
-  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
   outline: none;
-  background: #f8f8f8;
-  color: var(--text);
-  transition: background .2s, border-color .2s, box-shadow .2s;
-}
-
-input:not([type="checkbox"]):not([type="file"]):hover,
-textarea:hover {
-  border-color: #d7d7d7;
-}
-
-input:not([type="checkbox"]):not([type="file"]):focus,
-textarea:focus {
   background: white;
-  border-color: #aaa;
-  box-shadow: 0 0 0 3px rgba(0,0,0,.035);
+  color: var(--text);
+  transition: .2s;
+}
+
+input:focus, textarea:focus {
+  border-color: #777;
+  box-shadow: 0 0 0 3px #f0f0f0;
 }
 
 textarea {
   min-height: 105px;
-  resize: none;
+  resize: vertical;
   line-height: 1.5;
 }
 
@@ -428,6 +417,15 @@ textarea.small { min-height: 76px; }
 .btn.primary:hover { background: #444; }
 .btn.full { width: 100%; }
 
+/* Размер иконок кнопок */
+
+.side-actions .btn svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.8;
+  flex-shrink: 0;
+}
+
 .save-note {
   font-size: 10px;
   color: var(--muted);
@@ -440,8 +438,14 @@ textarea.small { min-height: 76px; }
 .items-heading {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-bottom: 15px;
+}
+
+.items-heading h2 {
+  font-size: 17px;
+  margin: 0;
+  letter-spacing: -.3px;
 }
 
 .counter {
@@ -455,22 +459,19 @@ textarea.small { min-height: 76px; }
   gap: 11px;
 }
 
-/* Внешняя карточка изделия */
+/* Карточка изделия */
 
 .item {
-  border: 1px solid #e5e5e5;
-  background: #f6f6f6;
+  border: 1px solid #dedede;
+  background: white;
   border-radius: 12px;
   overflow: hidden;
-  transition: border-color .2s, background .2s;
 }
 
-.item.selected {
-  border-color: #777;
-}
+.item.selected { border-color: #777; }
 
 .item-head {
-  min-height: 72px;
+  min-height: 68px;
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -493,30 +494,27 @@ textarea.small { min-height: 76px; }
 
 .item-name-input {
   width: 100%;
-  border: 0 !important;
+  border: 0;
   outline: none;
-  background: transparent !important;
-  padding: 3px 0 !important;
+  background: transparent;
+  padding: 3px 0;
   margin: 0;
-  border-radius: 0 !important;
-  font-size: 16px !important;
-  font-weight: 750 !important;
-  letter-spacing: -.35px;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.3px;
   color: var(--text);
   box-shadow: none !important;
-  transition: color .2s;
 }
 
-.item-name-input:hover,
 .item-name-input:focus {
-  border: 0 !important;
-  background: transparent !important;
+  border: 0;
   box-shadow: none !important;
 }
 
 .item-name-input::placeholder {
   color: #999;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .item-meta {
@@ -552,17 +550,14 @@ textarea.small { min-height: 76px; }
 }
 
 .icon-btn:hover {
-  background: #eaeaea;
+  background: var(--bg);
   color: #222;
 }
-
-/* Содержимое изделия */
 
 .item-content {
   display: none;
   padding: 21px;
-  border-top: 1px solid #e8e8e8;
-  background: white;
+  border-top: 1px solid var(--line);
 }
 
 .item.open .item-content { display: block; }
@@ -577,46 +572,48 @@ textarea.small { min-height: 76px; }
   gap: 18px;
 }
 
+/* Область референсов */
+
 .upload-area {
   display: block;
   width: 100%;
-  border: 1px dashed #c9c9c9;
-  background: #fafafa;
-  padding: 25px 18px;
+  border: 1px dashed #999;
+  background: #f5f5f5;
+  padding: 32px 18px;
   text-align: center;
-  border-radius: 9px;
+  border-radius: 11px;
   cursor: pointer;
   transition: .2s;
 }
 
 .upload-area:hover {
-  border-color: #777;
-  background: #f4f4f4;
+  border-color: #444;
+  background: #eeeeee;
 }
 
 .upload-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 9px;
-  color: #777;
+  margin-bottom: 11px;
+  color: #555;
 }
 
 .upload-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   stroke: currentColor;
 }
 
 .upload-title {
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .upload-note {
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 5px;
+  font-size: 11px;
+  color: #888;
+  margin-top: 6px;
 }
 
 .file-list {
@@ -892,8 +889,8 @@ textarea.small { min-height: 76px; }
 
   .item-actions { gap: 0; }
 
-  .item-name-input {
-    font-size: 15px !important;
+  .upload-area {
+    padding: 27px 14px;
   }
 }
 </style>
@@ -973,11 +970,12 @@ textarea.small { min-height: 76px; }
 
       <section class="section">
         <div class="section-title">
-          Список изделий
+          <span class="section-number">02</span>
+          Изделия
         </div>
 
         <div class="items-heading">
-          <span class="counter" id="itemCounter">0 изделий</span>
+          <h2>Список изделий</h2>
         </div>
 
         <div class="toolbar" id="toolbar">
@@ -1164,26 +1162,19 @@ function formatDate(value) {
   return `${day}.${month}.${year}`;
 }
 
-function pluralizeItems(count) {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-
-  if (mod100 >= 11 && mod100 <= 14) return count + " изделий";
-  if (mod10 === 1) return count + " изделие";
-  if (mod10 >= 2 && mod10 <= 4) return count + " изделия";
-
-  return count + " изделий";
-}
-
-/* Добавление нового изделия:
-   предыдущее автоматически сворачивается */
+/* Добавление нового изделия */
 
 function addItem() {
+  // Сворачиваем все предыдущие изделия
   items.forEach(item => {
     item.open = false;
   });
 
-  const newItem = createItem();
+  // Создаём и раскрываем новое
+  const newItem = createItem({
+    open: true
+  });
+
   items.push(newItem);
 
   renderItems();
@@ -1192,6 +1183,7 @@ function addItem() {
     const input = document.querySelector(
       `[data-id="${newItem.id}"] .item-name-input`
     );
+
     input?.focus();
   }, 50);
 }
@@ -1235,8 +1227,7 @@ function renderItems() {
           >
 
           <div class="item-meta">
-            Изделие ${String(index + 1).padStart(2, "0")}
-            · ${item.files.length} файлов
+            ${item.files.length ? item.files.length + " файлов" : ""}
           </div>
         </div>
 
@@ -1319,9 +1310,6 @@ function renderItems() {
     </article>
   `).join("");
 
-  document.getElementById("itemCounter").textContent =
-    pluralizeItems(items.length);
-
   updateToolbar();
   updateSummary();
   refreshIcons();
@@ -1393,7 +1381,13 @@ function duplicateItem(id) {
   const copy = createItem({
     ...original,
     files: original.files.map(file => ({ ...file })),
-    name: original.name ? original.name + " — копия" : ""
+    name: original.name ? original.name + " — копия" : "",
+    open: true
+  });
+
+  // Сворачиваем остальные изделия
+  items.forEach(item => {
+    item.open = false;
   });
 
   const index = items.findIndex(item => item.id === id);
@@ -1409,7 +1403,8 @@ function duplicateSelected() {
   const copies = selected.map(item => createItem({
     ...item,
     files: item.files.map(file => ({ ...file })),
-    name: item.name ? item.name + " — копия" : ""
+    name: item.name ? item.name + " — копия" : "",
+    open: false
   }));
 
   items.push(...copies);
@@ -1505,7 +1500,7 @@ function updateSummary() {
     formatDate(deadline);
 
   document.getElementById("previewItemCount").textContent =
-    pluralizeItems(items.length);
+    items.length;
 
   document.getElementById("urgentBadge").classList.toggle(
     "visible", urgent
@@ -1941,4 +1936,3 @@ refreshIcons();
 
 </body>
 </html>
-
