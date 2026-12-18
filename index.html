@@ -147,13 +147,20 @@ input:focus, textarea:focus {
   box-shadow: 0 0 0 3px #f0f0f0;
 }
 
+/* Автоматическая высота текстовых полей */
+
 textarea {
   min-height: 105px;
-  resize: vertical;
+  height: 105px;
+  resize: none;
+  overflow-y: hidden;
   line-height: 1.5;
 }
 
-textarea.small { min-height: 76px; }
+textarea.small {
+  min-height: 76px;
+  height: 76px;
+}
 
 ::placeholder { color: #b7b7b7; }
 
@@ -1127,6 +1134,18 @@ function refreshIcons() {
   }
 }
 
+/* АВТОМАТИЧЕСКАЯ ВЫСОТА TEXTAREA */
+
+function autoResizeTextarea(element) {
+  if (!element) return;
+
+  element.style.height = "auto";
+  element.style.height = Math.max(
+    element.scrollHeight,
+    parseInt(getComputedStyle(element).minHeight, 10) || 0
+  ) + "px";
+}
+
 /* ИЗДЕЛИЯ */
 
 function createItem(data = {}) {
@@ -1264,7 +1283,7 @@ function renderItems() {
             <label>Описание задачи</label>
             <textarea
               placeholder="Что необходимо разработать?"
-              oninput="updateItem(${item.id}, 'description', this.value)">${escapeHTML(item.description)}</textarea>
+              oninput="updateItem(${item.id}, 'description', this.value); autoResizeTextarea(this)">${escapeHTML(item.description)}</textarea>
           </div>
 
           <div class="field full">
@@ -1302,13 +1321,16 @@ function renderItems() {
             <label>Пожелания и особенности</label>
             <textarea class="small"
               placeholder="Цвета, формат, материалы и особенности оформления..."
-              oninput="updateItem(${item.id}, 'wishes', this.value)">${escapeHTML(item.wishes)}</textarea>
+              oninput="updateItem(${item.id}, 'wishes', this.value); autoResizeTextarea(this)">${escapeHTML(item.wishes)}</textarea>
           </div>
 
         </div>
       </div>
     </article>
   `).join("");
+
+  // Подгоняем высоту созданных текстовых полей под их содержимое
+  list.querySelectorAll("textarea").forEach(autoResizeTextarea);
 
   updateToolbar();
   updateSummary();
@@ -1522,8 +1544,16 @@ function updateSummary() {
 
 projectFields.forEach(id => {
   const element = document.getElementById(id);
+
   element.addEventListener("input", updateSummary);
   element.addEventListener("change", updateSummary);
+
+  // Общий комментарий тоже автоматически меняет высоту
+  if (element.tagName === "TEXTAREA") {
+    element.addEventListener("input", () => {
+      autoResizeTextarea(element);
+    });
+  }
 });
 
 /* ЧЕРНОВИК */
@@ -1592,6 +1622,9 @@ function loadDraft() {
   } catch {
     addItem();
   }
+
+  // Подгоняем высоту полей после восстановления черновика
+  document.querySelectorAll("textarea").forEach(autoResizeTextarea);
 
   updateSummary();
 }
