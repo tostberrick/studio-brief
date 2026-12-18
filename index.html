@@ -1,1325 +1,407 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Studio — Design Brief</title>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 
 <style>
 :root {
-  --bg: #f3f3f3;
-  --white: #fff;
-  --text: #222;
-  --muted: #858585;
-  --line: #e6e6e6;
-  --accent: #292929;
-  --danger: #b94d4d;
-  --radius: 13px;
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: Inter, Arial, sans-serif;
-  font-size: 14px;
-}
-
-button, input, textarea { font: inherit; }
-button { cursor: pointer; }
-
-svg {
-  display: inline-block;
-  stroke: currentColor;
-  fill: none;
-  flex-shrink: 0;
-  vertical-align: middle;
-}
-
-.app {
-  max-width: 1280px;
-  margin: auto;
-  padding: 34px 30px 80px;
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 42px;
-}
-
-.logo {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -1px;
-}
-
-.logo span { color: #999; }
-
-.top-note {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
-  gap: 25px;
-  align-items: start;
-}
-
-.main { min-width: 0; }
-
-h1 {
-  font-size: 29px;
-  letter-spacing: -1.1px;
-  margin: 0 0 9px;
-}
-
-.subtitle {
-  color: var(--muted);
-  margin: 0 0 28px;
-  line-height: 1.5;
-}
-
-.section {
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 24px;
-  margin-bottom: 18px;
-}
-
-.section-title {
-  font-weight: 700;
-  font-size: 15px;
-  margin-bottom: 21px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.section-number {
-  color: #999;
-  font-size: 12px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 17px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.field.full { grid-column: 1 / -1; }
-
-label {
-  color: #555;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-input, textarea {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 12px;
-  outline: none;
-  background: white;
-  color: var(--text);
-  transition: .2s;
-}
-
-input:focus, textarea:focus {
-  border-color: #777;
-  box-shadow: 0 0 0 3px #f0f0f0;
-}
-
-/* Автоматическая высота текстовых полей */
-
-textarea {
-  min-height: 105px;
-  height: 105px;
-  resize: none;
-  overflow-y: hidden;
-  line-height: 1.5;
-}
-
-textarea.small {
-  min-height: 76px;
-  height: 76px;
-}
-
-::placeholder { color: #b7b7b7; }
-
-/* СРОЧНОСТЬ */
-
-.urgent-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  padding-top: 17px;
-  border-top: 1px solid var(--line);
-}
-
-.urgent-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.urgent-title {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.urgent-description {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.switch {
-  position: relative;
-  width: 42px;
-  height: 24px;
-  flex-shrink: 0;
-}
-
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-  position: absolute;
-}
-
-.switch-track {
-  position: absolute;
-  inset: 0;
-  border-radius: 20px;
-  background: #d7d7d7;
-  transition: .2s;
-  cursor: pointer;
-}
-
-.switch-track::before {
-  content: "";
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  left: 3px;
-  top: 3px;
-  border-radius: 50%;
-  background: white;
-  transition: .2s;
-}
-
-.switch input:checked + .switch-track {
-  background: #292929;
-}
-
-.switch input:checked + .switch-track::before {
-  transform: translateX(18px);
-}
-
-/* ПРАВАЯ ПАНЕЛЬ */
-
-.sidebar {
-  position: sticky;
-  top: 20px;
-  align-self: start;
-  min-width: 0;
-}
-
-.side-card {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 21px;
-  margin-bottom: 14px;
-}
-
-.side-title {
-  font-size: 13px;
-  font-weight: 700;
-  margin-bottom: 18px;
-}
-
-.project-preview {
-  background: #f4f4f4;
-  border-radius: 10px;
-  padding: 16px;
-  margin-bottom: 19px;
-}
-
-.preview-label {
-  color: var(--muted);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: .7px;
-  margin-bottom: 7px;
-}
-
-.preview-name {
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -.5px;
-  overflow-wrap: anywhere;
-}
-
-.preview-number {
-  color: #777;
-  font-size: 12px;
-  margin-top: 6px;
-}
-
-.side-info {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.info-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.info-label {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.info-value {
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-  line-height: 1.4;
-}
-
-.side-divider {
-  height: 1px;
-  background: var(--line);
-  margin: 17px 0;
-}
-
-.project-count {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-}
-
-.project-count span:first-child { color: var(--muted); }
-.project-count strong { font-size: 14px; }
-
-.urgent-badge {
-  display: none;
-  margin-top: 12px;
-  padding: 8px 10px;
-  border-radius: 7px;
-  background: #ededed;
-  font-size: 11px;
-  font-weight: 700;
-  align-items: center;
-  gap: 6px;
-}
-
-.urgent-badge.visible { display: flex; }
-
-/* ТОЧНОСТЬ ТЗ */
-
-.accuracy-top {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.accuracy-number {
-  font-size: 31px;
-  font-weight: 750;
-  letter-spacing: -1.2px;
-  line-height: 1;
-}
-
-.accuracy-caption {
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 5px;
-}
-
-.accuracy-status {
-  font-size: 11px;
-  font-weight: 650;
-  color: #555;
-  text-align: right;
-}
-
-.progress-track {
-  height: 7px;
-  width: 100%;
-  background: #ededed;
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  width: 0%;
-  background: #333;
-  border-radius: 20px;
-  transition: width .3s ease;
-}
-
-.accuracy-description {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--muted);
-  margin-top: 12px;
-}
-
-.side-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.btn {
-  padding: 13px 15px;
-  border: 1px solid var(--line);
-  background: white;
-  border-radius: 9px;
-  font-size: 12px;
-  font-weight: 650;
-  transition: .2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: #333;
-}
-
-.btn:hover { background: #f5f5f5; }
-
-.btn.primary {
-  background: #292929;
-  border-color: #292929;
-  color: white;
-}
-
-.btn.primary:hover { background: #444; }
-.btn.full { width: 100%; }
-
-.side-actions .btn svg {
-  width: 15px;
-  height: 15px;
-  stroke-width: 1.8;
-  flex-shrink: 0;
-}
-
-.save-note {
-  font-size: 10px;
-  color: var(--muted);
-  text-align: center;
-  line-height: 1.5;
-}
-
-/* ИЗДЕЛИЯ */
-
-.items-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 15px;
-}
-
-.items-heading h2 {
-  font-size: 17px;
-  margin: 0;
-  letter-spacing: -.3px;
-}
-
-.counter {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.items-list {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-
-/* Карточка изделия */
-
-.item {
-  border: 1px solid #dedede;
-  background: white;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.item.selected { border-color: #777; }
-
-.item-head {
-  min-height: 68px;
-  padding: 14px 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.item-head input[type=checkbox] {
-  display: block;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  margin: 0;
-  accent-color: #333;
-  flex-shrink: 0;
-}
-
-.item-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* Название изделия */
-
-.item-name-input {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: 22px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  border-radius: 0;
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 750;
-  letter-spacing: -.3px;
-  color: var(--text);
-  box-shadow: none !important;
-}
-
-.item-name-input:focus {
-  border: 0;
-  box-shadow: none !important;
-}
-
-.item-name-input::placeholder {
-  color: #999;
-  font-weight: 700;
-  opacity: 1;
-}
-
-.item-meta {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.3;
-  margin-top: 4px;
-}
-
-.item-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
-.icon-btn {
-  border: 0;
-  background: transparent;
-  color: #777;
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  flex-shrink: 0;
-}
-
-.icon-btn svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 1.8;
-}
-
-.icon-btn:hover {
-  background: var(--bg);
-  color: #222;
-}
-
-.item-content {
-  display: none;
-  padding: 21px;
-  border-top: 1px solid var(--line);
-}
-
-.item.open .item-content { display: block; }
-
-.item.open .chevron svg {
-  transform: rotate(180deg);
-}
-
-.item-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 18px;
-}
-
-/* Область референсов */
-
-.upload-area {
-  display: block;
-  width: 100%;
-  border: 1px dashed #999;
-  background: #f5f5f5;
-  padding: 32px 18px;
-  text-align: center;
-  border-radius: 11px;
-  cursor: pointer;
-  transition: .2s;
-}
-
-.upload-area:hover {
-  border-color: #444;
-  background: #eeeeee;
-}
-
-.upload-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 11px;
-  color: #555;
-}
-
-.upload-icon svg {
-  width: 24px;
-  height: 24px;
-  stroke: currentColor;
-}
-
-.upload-title {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.upload-note {
-  font-size: 11px;
-  color: #888;
-  margin-top: 6px;
-}
-
-.file-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 9px;
-}
-
-.file-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px;
-  background: #f5f5f5;
-  border-radius: 7px;
-  font-size: 10px;
-}
-
-.file-row > svg {
-  width: 14px;
-  height: 14px;
-  color: #777;
-}
-
-.file-row span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.remove-file {
-  border: 0;
-  background: transparent;
-  color: var(--danger);
-  width: 25px;
-  height: 25px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.remove-file svg {
-  width: 15px;
-  height: 15px;
-}
-
-.add-button {
-  margin-top: 14px;
-  width: 100%;
-  padding: 17px;
-  border: 1px dashed #bdbdbd;
-  border-radius: 10px;
-  background: transparent;
-  color: #444;
-  font-weight: 650;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-}
-
-.add-button:hover { background: #ebebeb; }
-
-.add-button svg {
-  width: 17px;
-  height: 17px;
-}
-
-.toolbar {
-  display: none;
-  background: #303030;
-  color: white;
-  border-radius: 9px;
-  padding: 12px 14px;
-  margin-bottom: 11px;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.toolbar.visible { display: flex; }
-
-.toolbar button {
-  background: transparent;
-  border: 0;
-  color: white;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.toolbar button svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-}
-
-.toolbar .delete-selected { color: #ffaaa3; }
-
-/* МОБИЛЬНАЯ КАПСУЛА */
-
-.mobile-capsule {
-  display: none;
-}
-
-#mobileCapsuleTrigger {
-  display: none;
-}
-
-@media(max-width:850px) {
-  .layout {
-    grid-template-columns: 1fr;
+  --bg:#f3f3f3;--white:#fff;--text:#222;--muted:#858585;
+  --line:#e6e6e6;--accent:#292929;--danger:#b94d4d;--radius:13px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;font-size:14px}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+svg{display:inline-block;stroke:currentColor;fill:none;flex-shrink:0;vertical-align:middle}
+.app{max-width:1280px;margin:auto;padding:34px 30px 80px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:42px}
+.logo{font-size:20px;font-weight:800;letter-spacing:-1px}
+.logo span{color:#999}
+.top-note{font-size:12px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:25px;align-items:start}
+.main{min-width:0}
+h1{font-size:29px;letter-spacing:-1.1px;margin:0 0 9px}
+.subtitle{color:var(--muted);margin:0 0 28px;line-height:1.5}
+.section{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:18px}
+.section-title{font-weight:700;font-size:15px;margin-bottom:21px;display:flex;gap:10px;align-items:center}
+.section-number{color:#999;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.field.full{grid-column:1/-1}
+label{color:#555;font-size:12px;font-weight:600}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;outline:none;background:white;color:var(--text);transition:.2s}
+input:focus,textarea:focus{border-color:#777;box-shadow:0 0 0 3px #f0f0f0}
+textarea{min-height:105px;height:105px;resize:none;overflow-y:hidden;line-height:1.5}
+textarea.small{min-height:76px;height:76px}
+::placeholder{color:#b7b7b7}
+
+.urgent-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-top:17px;border-top:1px solid var(--line)}
+.urgent-info{display:flex;flex-direction:column;gap:4px}
+.urgent-title{font-size:12px;font-weight:700}
+.urgent-description{color:var(--muted);font-size:11px}
+.switch{position:relative;width:42px;height:24px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch-track{position:absolute;inset:0;border-radius:20px;background:#d7d7d7;transition:.2s;cursor:pointer}
+.switch-track::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:white;transition:.2s}
+.switch input:checked+.switch-track{background:#292929}
+.switch input:checked+.switch-track::before{transform:translateX(18px)}
+
+.sidebar{position:sticky;top:20px;align-self:start;min-width:0}
+.side-card{background:white;border:1px solid var(--line);border-radius:var(--radius);padding:21px;margin-bottom:14px}
+.side-title{font-size:13px;font-weight:700;margin-bottom:18px}
+.project-preview{background:#f4f4f4;border-radius:10px;padding:16px;margin-bottom:19px}
+.preview-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px}
+.preview-name{font-size:19px;font-weight:750;letter-spacing:-.5px;overflow-wrap:anywhere}
+.preview-number{color:#777;font-size:12px;margin-top:6px}
+.side-info{display:flex;flex-direction:column;gap:15px}
+.info-row{display:flex;flex-direction:column;gap:5px}
+.info-label{color:var(--muted);font-size:11px}
+.info-value{font-size:13px;font-weight:600;overflow-wrap:anywhere;line-height:1.4}
+.side-divider{height:1px;background:var(--line);margin:17px 0}
+.project-count{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.project-count span:first-child{color:var(--muted)}
+.project-count strong{font-size:14px}
+.urgent-badge{display:none;margin-top:12px;padding:8px 10px;border-radius:7px;background:#ededed;font-size:11px;font-weight:700;align-items:center;gap:6px}
+.urgent-badge.visible{display:flex}
+
+.accuracy-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
+.accuracy-number{font-size:31px;font-weight:750;letter-spacing:-1.2px;line-height:1}
+.accuracy-caption{font-size:10px;color:var(--muted);margin-top:5px}
+.accuracy-status{font-size:11px;font-weight:650;color:#555;text-align:right}
+.progress-track{height:7px;width:100%;background:#ededed;border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:#333;border-radius:20px;transition:width .3s ease}
+.accuracy-description{font-size:11px;line-height:1.5;color:var(--muted);margin-top:12px}
+.side-actions{display:flex;flex-direction:column;gap:9px}
+.btn{padding:13px 15px;border:1px solid var(--line);background:white;border-radius:9px;font-size:12px;font-weight:650;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;color:#333}
+.btn:hover{background:#f5f5f5}
+.btn.primary{background:#292929;border-color:#292929;color:white}
+.btn.primary:hover{background:#444}
+.btn.full{width:100%}
+.side-actions .btn svg{width:15px;height:15px;stroke-width:1.8;flex-shrink:0}
+.save-note{font-size:10px;color:var(--muted);text-align:center;line-height:1.5}
+
+.items-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.items-heading h2{font-size:17px;margin:0;letter-spacing:-.3px}
+.counter{color:var(--muted);font-size:11px}
+.items-list{display:flex;flex-direction:column;gap:11px}
+.item{border:1px solid #dedede;background:white;border-radius:12px;overflow:hidden}
+.item.selected{border-color:#777}
+.item-head{min-height:68px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.item-head input[type=checkbox]{width:16px;height:16px;margin:0;padding:0;accent-color:#333;flex-shrink:0}
+
+.item-main{flex:1;min-width:0;height:24px;position:relative;display:flex;align-items:center}
+.item-name-input{
+  display:block;width:100%;height:24px;min-height:24px;line-height:24px;
+  border:0;outline:none;background:transparent;padding:0;margin:0;
+  border-radius:0;font-size:16px;font-weight:750;letter-spacing:-.3px;
+  color:var(--text);box-shadow:none!important;
+  transform:translateY(1px);
+}
+.item-name-input:focus{border:0;box-shadow:none!important}
+.item-name-input::placeholder{color:#999;font-weight:700;opacity:1}
+.item-meta{position:absolute;top:100%;left:0;margin-top:2px;color:var(--muted);font-size:10px;line-height:12px;white-space:nowrap;pointer-events:none}
+.item-actions{display:flex;align-items:center;gap:3px;flex-shrink:0}
+.icon-btn{border:0;background:transparent;color:#777;width:32px;height:32px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.icon-btn svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8}
+.icon-btn:hover{background:var(--bg);color:#222}
+.item-content{display:none;padding:21px;border-top:1px solid var(--line)}
+.item.open .item-content{display:block}
+.item.open .chevron svg{transform:rotate(180deg)}
+.item-grid{display:grid;grid-template-columns:1fr;gap:18px}
+
+.upload-area{display:block;width:100%;border:1px dashed #999;background:#f5f5f5;padding:32px 18px;text-align:center;border-radius:11px;cursor:pointer;transition:.2s}
+.upload-area:hover{border-color:#444;background:#eee}
+.upload-icon{display:flex;align-items:center;justify-content:center;margin-bottom:11px;color:#555}
+.upload-icon svg{width:24px;height:24px;stroke:currentColor}
+.upload-title{font-size:12px;font-weight:700}
+.upload-note{font-size:11px;color:#888;margin-top:6px}
+.file-list{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.file-row{display:flex;align-items:center;gap:8px;padding:9px;background:#f5f5f5;border-radius:7px;font-size:10px}
+.file-row>svg{width:14px;height:14px;color:#777}
+.file-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remove-file{border:0;background:transparent;color:var(--danger);width:25px;height:25px;display:flex;align-items:center;justify-content:center}
+.remove-file svg{width:15px;height:15px}
+.add-button{margin-top:14px;width:100%;padding:17px;border:1px dashed #bdbdbd;border-radius:10px;background:transparent;color:#444;font-weight:650;display:flex;align-items:center;justify-content:center;gap:9px}
+.add-button:hover{background:#ebebeb}
+.add-button svg{width:17px;height:17px}
+.toolbar{display:none;background:#303030;color:white;border-radius:9px;padding:12px 14px;margin-bottom:11px;align-items:center;justify-content:space-between}
+.toolbar.visible{display:flex}
+.toolbar button{background:transparent;border:0;color:white;font-size:11px;display:flex;align-items:center;gap:5px}
+.toolbar button svg{width:14px;height:14px;stroke:currentColor}
+.toolbar .delete-selected{color:#ffaaa3}
+
+.mobile-capsule{display:none}
+#mobileCapsuleTrigger{display:none}
+
+@media(max-width:850px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:static;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .side-card{margin-bottom:0}
+  .side-card:last-child{grid-column:1/-1}
+}
+@media(max-width:550px){
+  .app{padding:22px 13px 50px}
+  .topbar{margin-bottom:20px}
+  .top-note{display:none}
+  h1{font-size:25px}
+  .section{padding:17px}
+  .grid{grid-template-columns:1fr}
+  .field.full{grid-column:auto}
+  .item-content{padding:15px}
+  .layout{display:flex;flex-direction:column;gap:20px}
+  .sidebar{order:-1;display:block;width:100%;position:static}
+  .main{order:0;width:100%}
+  .sidebar .side-card{display:none}
+  #mobileCapsuleTrigger{display:block;height:1px;width:100%;pointer-events:none}
+  .mobile-capsule{
+    display:flex;position:fixed;z-index:1000;top:8px;left:13px;right:13px;
+    height:44px;padding:5px 10px 5px 14px;align-items:center;
+    justify-content:space-between;gap:10px;background:rgba(255,255,255,.96);
+    border:1px solid var(--line);border-radius:999px;
+    box-shadow:0 4px 16px rgba(0,0,0,.07);opacity:0;visibility:hidden;
+    transform:translateY(-12px);pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease,visibility .2s ease
   }
-
-  .sidebar {
-    position: static;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+  .mobile-capsule.visible{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
+  .mobile-capsule-info{display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap;overflow:hidden}
+  .mobile-capsule-info strong{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+  .mobile-capsule-separator{color:#b5b5b5;font-size:13px;flex-shrink:0}
+  .mobile-progress{
+    --progress:0deg;width:32px;height:32px;flex-shrink:0;border-radius:50%;
+    background:conic-gradient(#292929 0deg var(--progress),#e9e9e9 var(--progress) 360deg);
+    display:flex;align-items:center;justify-content:center;position:relative
   }
-
-  .side-card { margin-bottom: 0; }
-
-  .side-card:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@media(max-width:550px) {
-  .app {
-    padding: 22px 13px 50px;
-  }
-
-  .topbar {
-    margin-bottom: 20px;
-  }
-
-  .top-note { display: none; }
-
-  h1 { font-size: 25px; }
-
-  .section { padding: 17px; }
-
-  .grid { grid-template-columns: 1fr; }
-
-  .field.full { grid-column: auto; }
-
-  .item-content { padding: 15px; }
-
-  .layout {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .sidebar {
-    order: -1;
-    display: block;
-    width: 100%;
-    position: static;
-  }
-
-  .main {
-    order: 0;
-    width: 100%;
-  }
-
-  .sidebar .side-card {
-    display: none;
-  }
-
-  #mobileCapsuleTrigger {
-    display: block;
-    height: 1px;
-    width: 100%;
-    pointer-events: none;
-  }
-
-  .mobile-capsule {
-    display: flex;
-    position: fixed;
-    z-index: 1000;
-    top: 8px;
-    left: 13px;
-    right: 13px;
-    height: 44px;
-    padding: 5px 10px 5px 14px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: rgba(255,255,255,.96);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    box-shadow: 0 4px 16px rgba(0,0,0,.07);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-12px);
-    pointer-events: none;
-    transition:
-      opacity .2s ease,
-      transform .2s ease,
-      visibility .2s ease;
-  }
-
-  .mobile-capsule.visible {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-
-  .mobile-capsule-info {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  .mobile-capsule-info strong {
-    font-size: 12px;
-    font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .mobile-capsule-separator {
-    color: #b5b5b5;
-    font-size: 13px;
-    flex-shrink: 0;
-  }
-
-  .mobile-progress {
-    --progress: 0deg;
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: conic-gradient(
-      #292929 0deg var(--progress),
-      #e9e9e9 var(--progress) 360deg
-    );
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-  }
-
-  .mobile-progress::before {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    background: white;
-    border-radius: 50%;
-  }
-
-  .mobile-progress span {
-    position: relative;
-    z-index: 1;
-    font-size: 8px;
-    font-weight: 750;
-    color: #292929;
-  }
-
-  .item-head {
-    gap: 8px;
-    padding: 12px;
-  }
-
-  .item-actions { gap: 0; }
-
-  .upload-area {
-    padding: 27px 14px;
-  }
+  .mobile-progress::before{content:"";position:absolute;inset:3px;background:white;border-radius:50%}
+  .mobile-progress span{position:relative;z-index:1;font-size:8px;font-weight:750;color:#292929}
+  .item-head{gap:8px;padding:12px}
+  .item-actions{gap:0}
+  .upload-area{padding:27px 14px}
 }
 </style>
 </head>
 
 <body>
 <div class="app">
+<header class="topbar">
+  <div class="logo">studio<span>.</span></div>
+  <div class="top-note">Создание технического задания</div>
+</header>
 
-  <header class="topbar">
-    <div class="logo">studio<span>.</span></div>
-    <div class="top-note">Создание технического задания</div>
-  </header>
+<div class="layout">
+<main class="main">
+  <h1>Новое техническое задание</h1>
+  <p class="subtitle">Заполните информацию о проекте и добавьте необходимые изделия.</p>
 
-  <div class="layout">
-
-    <main class="main">
-
-      <h1>Новое техническое задание</h1>
-      <p class="subtitle">
-        Заполните информацию о проекте и добавьте необходимые изделия.
-      </p>
-
-      <section class="section">
-        <div class="section-title">
-          <span class="section-number">01</span>
-          Основная информация
-        </div>
-
-        <div class="grid">
-
-          <div class="field">
-            <label>Номер проекта</label>
-            <input id="projectNumber" placeholder="Например, 024">
+  <section class="section">
+    <div class="section-title"><span class="section-number">01</span>Основная информация</div>
+    <div class="grid">
+      <div class="field"><label>Номер проекта</label><input id="projectNumber" placeholder="Например, 024"></div>
+      <div class="field"><label>Имена молодожёнов</label><input id="projectName" placeholder="Например, Анна и Михаил"></div>
+      <div class="field"><label>Дата мероприятия</label><input id="eventDate" type="date"></div>
+      <div class="field"><label>Общий дедлайн</label><input id="projectDeadline" type="date"></div>
+      <div class="field full">
+        <label>Общий комментарий</label>
+        <textarea class="small" id="projectComment" placeholder="Общая информация о проекте..."></textarea>
+      </div>
+      <div class="field full">
+        <div class="urgent-row">
+          <div class="urgent-info">
+            <div class="urgent-title">Срочный проект</div>
+            <div class="urgent-description">Отметьте, если проект требует приоритетной работы.</div>
           </div>
-
-          <div class="field">
-            <label>Имена молодожёнов</label>
-            <input id="projectName" placeholder="Например, Анна и Михаил">
-          </div>
-
-          <div class="field">
-            <label>Дата мероприятия</label>
-            <input id="eventDate" type="date">
-          </div>
-
-          <div class="field">
-            <label>Общий дедлайн</label>
-            <input id="projectDeadline" type="date">
-          </div>
-
-          <div class="field full">
-            <label>Общий комментарий</label>
-            <textarea class="small" id="projectComment"
-              placeholder="Общая информация о проекте..."></textarea>
-          </div>
-
-          <div class="field full">
-            <div class="urgent-row">
-              <div class="urgent-info">
-                <div class="urgent-title">Срочный проект</div>
-                <div class="urgent-description">
-                  Отметьте, если проект требует приоритетной работы.
-                </div>
-              </div>
-
-              <label class="switch" aria-label="Срочный проект">
-                <input type="checkbox" id="projectUrgent">
-                <span class="switch-track"></span>
-              </label>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <div id="mobileCapsuleTrigger" aria-hidden="true"></div>
-
-      <section class="section">
-        <div class="section-title">
-          <span class="section-number">02</span>
-          Изделия
-        </div>
-
-        <div class="items-heading">
-          <h2>Список изделий</h2>
-        </div>
-
-        <div class="toolbar" id="toolbar">
-          <span id="selectedCount">Выбрано: 0</span>
-          <div style="display:flex;gap:12px">
-            <button onclick="duplicateSelected()">
-              <i data-lucide="copy"></i>
-              Дублировать
-            </button>
-            <button class="delete-selected" onclick="deleteSelected()">
-              <i data-lucide="trash-2"></i>
-              Удалить
-            </button>
-          </div>
-        </div>
-
-        <div class="items-list" id="itemsList"></div>
-
-        <button class="add-button" onclick="addItem()">
-          <i data-lucide="plus"></i>
-          Создать изделие
-        </button>
-      </section>
-
-    </main>
-
-    <aside class="sidebar">
-
-      <div class="mobile-capsule" id="mobileCapsule">
-        <div class="mobile-capsule-info">
-          <strong id="mobileOrderNumber">№ не указан</strong>
-          <span class="mobile-capsule-separator">·</span>
-          <strong id="mobileEventDate">Не указана</strong>
-        </div>
-
-        <div class="mobile-progress" id="mobileAccuracyRing">
-          <span id="mobileAccuracyValue">0%</span>
+          <label class="switch" aria-label="Срочный проект">
+            <input type="checkbox" id="projectUrgent"><span class="switch-track"></span>
+          </label>
         </div>
       </div>
+    </div>
+  </section>
 
-      <section class="side-card">
-        <div class="side-title">Информация о проекте</div>
+  <div id="mobileCapsuleTrigger" aria-hidden="true"></div>
 
-        <div class="project-preview">
-          <div class="preview-label">Молодожёны</div>
-          <div class="preview-name" id="previewName">Новый проект</div>
-          <div class="preview-number" id="previewNumber">№ не указан</div>
+  <section class="section">
+    <div class="section-title"><span class="section-number">02</span>Изделия</div>
+    <div class="items-heading"><h2>Список изделий</h2></div>
+    <div class="toolbar" id="toolbar">
+      <span id="selectedCount">Выбрано: 0</span>
+      <div style="display:flex;gap:12px">
+        <button onclick="duplicateSelected()"><i data-lucide="copy"></i>Дублировать</button>
+        <button class="delete-selected" onclick="deleteSelected()"><i data-lucide="trash-2"></i>Удалить</button>
+      </div>
+    </div>
+    <div class="items-list" id="itemsList"></div>
+    <button class="add-button" onclick="addItem()"><i data-lucide="plus"></i>Создать изделие</button>
+  </section>
+</main>
 
-          <div class="urgent-badge" id="urgentBadge">
-            <i data-lucide="flag"></i>
-            Срочный проект
-          </div>
-        </div>
-
-        <div class="side-info">
-          <div class="info-row">
-            <div class="info-label">Дата мероприятия</div>
-            <div class="info-value" id="previewDate">Не указана</div>
-          </div>
-
-          <div class="info-row">
-            <div class="info-label">Общий дедлайн</div>
-            <div class="info-value" id="previewDeadline">Не указан</div>
-          </div>
-        </div>
-
-        <div class="side-divider"></div>
-
-        <div class="project-count">
-          <span>Количество изделий</span>
-          <strong id="previewItemCount">0</strong>
-        </div>
-      </section>
-
-      <section class="side-card">
-        <div class="side-title">Точность ТЗ</div>
-
-        <div class="accuracy-top">
-          <div>
-            <div class="accuracy-number" id="accuracyNumber">0%</div>
-            <div class="accuracy-caption">Заполненность задания</div>
-          </div>
-
-          <div class="accuracy-status" id="accuracyStatus">
-            Нет данных
-          </div>
-        </div>
-
-        <div class="progress-track">
-          <div class="progress-fill" id="accuracyBar"></div>
-        </div>
-
-        <div class="accuracy-description" id="accuracyDescription">
-          Добавьте изделия и заполните информацию, чтобы оценить точность технического задания.
-        </div>
-      </section>
-
-      <section class="side-card">
-        <div class="side-actions">
-          <button class="btn full" onclick="saveDraft()">
-            <i data-lucide="save"></i>
-            Сохранить черновик
-          </button>
-
-          <button class="btn primary full" onclick="exportPDF()">
-            <i data-lucide="file-down"></i>
-            Сформировать PDF
-          </button>
-
-          <div class="save-note" id="saveStatus">
-            Черновик пока не сохранён
-          </div>
-        </div>
-      </section>
-
-    </aside>
+<aside class="sidebar">
+  <div class="mobile-capsule" id="mobileCapsule">
+    <div class="mobile-capsule-info">
+      <strong id="mobileOrderNumber">№ не указан</strong>
+      <span class="mobile-capsule-separator">·</span>
+      <strong id="mobileEventDate">Не указана</strong>
+    </div>
+    <div class="mobile-progress" id="mobileAccuracyRing"><span id="mobileAccuracyValue">0%</span></div>
   </div>
+
+  <section class="side-card">
+    <div class="side-title">Информация о проекте</div>
+    <div class="project-preview">
+      <div class="preview-label">Молодожёны</div>
+      <div class="preview-name" id="previewName">Новый проект</div>
+      <div class="preview-number" id="previewNumber">№ не указан</div>
+      <div class="urgent-badge" id="urgentBadge"><i data-lucide="flag"></i>Срочный проект</div>
+    </div>
+    <div class="side-info">
+      <div class="info-row"><div class="info-label">Дата мероприятия</div><div class="info-value" id="previewDate">Не указана</div></div>
+      <div class="info-row"><div class="info-label">Общий дедлайн</div><div class="info-value" id="previewDeadline">Не указан</div></div>
+    </div>
+    <div class="side-divider"></div>
+    <div class="project-count"><span>Количество изделий</span><strong id="previewItemCount">0</strong></div>
+  </section>
+
+  <section class="side-card">
+    <div class="side-title">Точность ТЗ</div>
+    <div class="accuracy-top">
+      <div><div class="accuracy-number" id="accuracyNumber">0%</div><div class="accuracy-caption">Заполненность задания</div></div>
+      <div class="accuracy-status" id="accuracyStatus">Нет данных</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="accuracyBar"></div></div>
+    <div class="accuracy-description" id="accuracyDescription">Добавьте изделия и заполните информацию, чтобы оценить точность технического задания.</div>
+  </section>
+
+  <section class="side-card">
+    <div class="side-actions">
+      <button class="btn full" onclick="saveDraft()"><i data-lucide="save"></i>Сохранить черновик</button>
+      <button class="btn primary full" onclick="exportPDF()"><i data-lucide="file-down"></i>Сформировать PDF</button>
+      <div class="save-note" id="saveStatus">Черновик пока не сохранён</div>
+    </div>
+  </section>
+</aside>
+</div>
 </div>
 
 <script>
-let items = [];
-let nextId = 1;
+let items=[];
+let nextId=1;
 
-const projectFields = [
-  "projectNumber",
-  "projectName",
-  "eventDate",
-  "projectDeadline",
-  "projectComment",
-  "projectUrgent"
-];
+const projectFields=["projectNumber","projectName","eventDate","projectDeadline","projectComment","projectUrgent"];
+const accuracyWeights={name:25,description:35,wishes:15,references:25};
 
-const accuracyWeights = {
-  name: 25,
-  description: 35,
-  wishes: 15,
-  references: 25
-};
-
-/* ИКОНКИ */
-
-function refreshIcons() {
-  if (window.lucide && typeof window.lucide.createIcons === "function") {
-    window.lucide.createIcons({
-      attrs: {
-        "stroke-width": 1.8
-      }
-    });
+function refreshIcons(){
+  if(window.lucide&&typeof window.lucide.createIcons==="function"){
+    window.lucide.createIcons({attrs:{"stroke-width":1.8}});
   }
 }
 
-/* АВТОМАТИЧЕСКАЯ ВЫСОТА TEXTAREA */
-
-function autoResizeTextarea(element) {
-  if (!element) return;
-
-  element.style.height = "auto";
-  element.style.height = Math.max(
-    element.scrollHeight,
-    parseInt(getComputedStyle(element).minHeight, 10) || 0
-  ) + "px";
+function autoResizeTextarea(element){
+  if(!element)return;
+  element.style.height="auto";
+  element.style.height=Math.max(element.scrollHeight,parseInt(getComputedStyle(element).minHeight,10)||0)+"px";
 }
 
-/* ИЗДЕЛИЯ */
-
-function createItem(data = {}) {
+function createItem(data={}){
   return {
-    id: nextId++,
-    name: data.name || "",
-    description: data.description || "",
-    wishes: data.wishes || "",
-    files: data.files || [],
-    open: data.open !== undefined ? data.open : true,
-    selected: false
+    id:nextId++,name:data.name||"",description:data.description||"",
+    wishes:data.wishes||"",files:data.files||[],
+    open:data.open!==undefined?data.open:true,selected:false
   };
 }
 
-function getItem(id) {
-  return items.find(item => item.id === Number(id));
-}
+function getItem(id){return items.find(item=>item.id===Number(id))}
 
-function escapeHTML(value) {
-  return String(value || "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
+function escapeHTML(value){
+  return String(value||"").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
   })[char]);
 }
 
-function formatDate(value) {
-  if (!value) return "Не указана";
-
-  const [year, month, day] = value.split("-");
+function formatDate(value){
+  if(!value)return "Не указана";
+  const [year,month,day]=value.split("-");
   return `${day}.${month}.${year}`;
 }
 
-/* Добавление нового изделия */
-
-function addItem() {
-  // Сворачиваем все предыдущие изделия
-  items.forEach(item => {
-    item.open = false;
-  });
-
-  // Создаём и раскрываем новое
-  const newItem = createItem({
-    open: true
-  });
-
+/* Добавление изделия — без автоматического фокуса */
+function addItem(){
+  items.forEach(item=>item.open=false);
+  const newItem=createItem({open:true});
   items.push(newItem);
-
-  renderItems();
-
-  // Не переводим фокус на название изделия:
-  // клавиатура телефона не должна открываться автоматически.
-}
-
-function toggleItem(id) {
-  const item = getItem(id);
-  if (!item) return;
-
-  item.open = !item.open;
   renderItems();
 }
 
-function updateItem(id, key, value) {
-  const item = getItem(id);
-  if (!item) return;
+function toggleItem(id){
+  const item=getItem(id);
+  if(!item)return;
+  item.open=!item.open;
+  renderItems();
+}
 
-  item[key] = value;
+function updateItem(id,key,value){
+  const item=getItem(id);
+  if(!item)return;
+  item[key]=value;
   updateSummary();
 }
 
-function renderItems() {
-  const list = document.getElementById("itemsList");
+function renderItems(){
+  const list=document.getElementById("itemsList");
 
-  list.innerHTML = items.map((item, index) => `
-    <article class="item ${item.open ? "open" : ""} ${item.selected ? "selected" : ""}"
-      data-id="${item.id}">
-
+  list.innerHTML=items.map(item=>`
+    <article class="item ${item.open?"open":""} ${item.selected?"selected":""}" data-id="${item.id}">
       <div class="item-head">
-
-        <input type="checkbox"
-          ${item.selected ? "checked" : ""}
-          onchange="selectItem(${item.id}, this.checked)">
+        <input type="checkbox" ${item.selected?"checked":""}
+          onchange="selectItem(${item.id},this.checked)">
 
         <div class="item-main">
-          <input
-            class="item-name-input"
+          <input class="item-name-input"
             value="${escapeHTML(item.name)}"
             placeholder="Новое изделие"
-            oninput="updateItem(${item.id}, 'name', this.value)"
-            onclick="event.stopPropagation()"
-          >
-
-          <div class="item-meta">
-            ${item.files.length ? item.files.length + " файлов" : ""}
-          </div>
+            oninput="updateItem(${item.id},'name',this.value)"
+            onclick="event.stopPropagation()">
+          <div class="item-meta">${item.files.length?item.files.length+" файлов":""}</div>
         </div>
 
         <div class="item-actions">
+          <button type="button" class="icon-btn" title="Дублировать" aria-label="Дублировать"
+            onclick="duplicateItem(${item.id})"><i data-lucide="copy"></i></button>
 
-          <button class="icon-btn"
-            title="Дублировать"
-            aria-label="Дублировать"
-            onclick="duplicateItem(${item.id})">
-            <i data-lucide="copy"></i>
-          </button>
+          <button type="button" class="icon-btn" title="Удалить" aria-label="Удалить"
+            onclick="deleteItem(${item.id},event)"><i data-lucide="trash-2"></i></button>
 
-          <button class="icon-btn"
-            title="Удалить"
-            aria-label="Удалить"
-            onclick="deleteItem(${item.id})">
-            <i data-lucide="trash-2"></i>
-          </button>
-
-          <button class="icon-btn chevron"
-            title="Развернуть"
-            aria-label="Развернуть"
-            onclick="toggleItem(${item.id})">
-            <i data-lucide="chevron-down"></i>
-          </button>
-
+          <button type="button" class="icon-btn chevron" title="Развернуть" aria-label="Развернуть"
+            onclick="toggleItem(${item.id})"><i data-lucide="chevron-down"></i></button>
         </div>
       </div>
 
       <div class="item-content">
         <div class="item-grid">
-
           <div class="field full">
             <label>Описание задачи</label>
-            <textarea
-              placeholder="Что необходимо разработать?"
-              oninput="updateItem(${item.id}, 'description', this.value); autoResizeTextarea(this)">${escapeHTML(item.description)}</textarea>
+            <textarea placeholder="Что необходимо разработать?"
+              oninput="updateItem(${item.id},'description',this.value);autoResizeTextarea(this)">${escapeHTML(item.description)}</textarea>
           </div>
 
           <div class="field full">
             <label>Референсы и исходные материалы</label>
-
             <label class="upload-area">
-              <div class="upload-icon">
-                <i data-lucide="upload"></i>
-              </div>
-
+              <div class="upload-icon"><i data-lucide="upload"></i></div>
               <div class="upload-title">Прикрепить файлы</div>
               <div class="upload-note">JPG, PNG, PDF и другие форматы</div>
-
-              <input type="file" multiple hidden
-                onchange="addFiles(${item.id}, this.files)">
+              <input type="file" multiple hidden onchange="addFiles(${item.id},this.files)">
             </label>
-
             <div class="file-list">
-              ${item.files.map((file, i) => `
+              ${item.files.map((file,i)=>`
                 <div class="file-row">
                   <i data-lucide="paperclip"></i>
                   <span>${escapeHTML(file.name)}</span>
-
-                  <button class="remove-file"
-                    title="Удалить файл"
-                    onclick="removeFile(${item.id}, ${i})">
-                    <i data-lucide="x"></i>
-                  </button>
+                  <button type="button" class="remove-file" title="Удалить файл"
+                    onclick="removeFile(${item.id},${i})"><i data-lucide="x"></i></button>
                 </div>
               `).join("")}
             </div>
@@ -1327,640 +409,415 @@ function renderItems() {
 
           <div class="field full">
             <label>Пожелания и особенности</label>
-            <textarea class="small"
-              placeholder="Цвета, формат, материалы и особенности оформления..."
-              oninput="updateItem(${item.id}, 'wishes', this.value); autoResizeTextarea(this)">${escapeHTML(item.wishes)}</textarea>
+            <textarea class="small" placeholder="Цвета, формат, материалы и особенности оформления..."
+              oninput="updateItem(${item.id},'wishes',this.value);autoResizeTextarea(this)">${escapeHTML(item.wishes)}</textarea>
           </div>
-
         </div>
       </div>
     </article>
   `).join("");
 
-  // Подгоняем высоту созданных текстовых полей под их содержимое
   list.querySelectorAll("textarea").forEach(autoResizeTextarea);
-
   updateToolbar();
   updateSummary();
   refreshIcons();
 }
 
-function addFiles(id, fileList) {
-  const item = getItem(id);
-  if (!item) return;
-
-  Array.from(fileList).forEach(file => {
-    item.files.push({
-      name: file.name,
-      size: file.size,
-      type: file.type
-    });
-  });
-
+function addFiles(id,fileList){
+  const item=getItem(id);
+  if(!item)return;
+  Array.from(fileList).forEach(file=>item.files.push({name:file.name,size:file.size,type:file.type}));
   renderItems();
 }
 
-function removeFile(id, index) {
-  const item = getItem(id);
-  if (!item) return;
-
-  item.files.splice(index, 1);
+function removeFile(id,index){
+  const item=getItem(id);
+  if(!item)return;
+  item.files.splice(index,1);
   renderItems();
 }
 
-function selectItem(id, checked) {
-  const item = getItem(id);
-  if (!item) return;
-
-  item.selected = checked;
+function selectItem(id,checked){
+  const item=getItem(id);
+  if(!item)return;
+  item.selected=checked;
   renderItems();
 }
 
-function updateToolbar() {
-  const selected = items.filter(item => item.selected);
-
-  document.getElementById("toolbar").classList.toggle(
-    "visible", selected.length > 0
-  );
-
-  document.getElementById("selectedCount").textContent =
-    "Выбрано: " + selected.length;
-}
-
-function deleteItem(id) {
-  if (!confirm("Удалить это изделие?")) return;
-
-  items = items.filter(item => item.id !== id);
+/* Удаление без системного confirm — работает и в мобильном WebView */
+function deleteItem(id,event){
+  if(event){
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const numericId=Number(id);
+  const exists=items.some(item=>item.id===numericId);
+  if(!exists)return;
+  items=items.filter(item=>item.id!==numericId);
   renderItems();
 }
 
-function deleteSelected() {
-  const selected = items.filter(item => item.selected);
-  if (!selected.length) return;
+function updateToolbar(){
+  const selected=items.filter(item=>item.selected);
+  document.getElementById("toolbar").classList.toggle("visible",selected.length>0);
+  document.getElementById("selectedCount").textContent="Выбрано: "+selected.length;
+}
 
-  if (!confirm(`Удалить выбранные изделия (${selected.length})?`)) return;
-
-  items = items.filter(item => !item.selected);
+function deleteSelected(){
+  const selected=items.filter(item=>item.selected);
+  if(!selected.length)return;
+  items=items.filter(item=>!item.selected);
   renderItems();
 }
 
-function duplicateItem(id) {
-  const original = getItem(id);
-  if (!original) return;
-
-  const copy = createItem({
+function duplicateItem(id){
+  const original=getItem(id);
+  if(!original)return;
+  const copy=createItem({
     ...original,
-    files: original.files.map(file => ({ ...file })),
-    name: original.name ? original.name + " — копия" : "",
-    open: true
+    files:original.files.map(file=>({...file})),
+    name:original.name?original.name+" — копия":"",
+    open:true
   });
-
-  // Сворачиваем остальные изделия
-  items.forEach(item => {
-    item.open = false;
-  });
-
-  const index = items.findIndex(item => item.id === id);
-  items.splice(index + 1, 0, copy);
-
+  items.forEach(item=>item.open=false);
+  const index=items.findIndex(item=>item.id===Number(id));
+  items.splice(index+1,0,copy);
   renderItems();
 }
 
-function duplicateSelected() {
-  const selected = items.filter(item => item.selected);
-  if (!selected.length) return;
-
-  const copies = selected.map(item => createItem({
-    ...item,
-    files: item.files.map(file => ({ ...file })),
-    name: item.name ? item.name + " — копия" : "",
-    open: false
+function duplicateSelected(){
+  const selected=items.filter(item=>item.selected);
+  if(!selected.length)return;
+  const copies=selected.map(item=>createItem({
+    ...item,files:item.files.map(file=>({...file})),
+    name:item.name?item.name+" — копия":"",open:false
   }));
-
   items.push(...copies);
   renderItems();
 }
 
-/* ТОЧНОСТЬ ТЗ */
-
-function calculateAccuracy() {
-  if (!items.length) return 0;
-
-  let total = 0;
-
-  items.forEach(item => {
-    let score = 0;
-
-    if (item.name.trim()) score += accuracyWeights.name;
-    if (item.description.trim()) score += accuracyWeights.description;
-    if (item.wishes.trim()) score += accuracyWeights.wishes;
-    if (item.files.length > 0) score += accuracyWeights.references;
-
-    total += score;
+function calculateAccuracy(){
+  if(!items.length)return 0;
+  let total=0;
+  items.forEach(item=>{
+    let score=0;
+    if(item.name.trim())score+=accuracyWeights.name;
+    if(item.description.trim())score+=accuracyWeights.description;
+    if(item.wishes.trim())score+=accuracyWeights.wishes;
+    if(item.files.length>0)score+=accuracyWeights.references;
+    total+=score;
   });
-
-  return Math.round(total / items.length);
+  return Math.round(total/items.length);
 }
 
-function updateAccuracy() {
-  const accuracy = calculateAccuracy();
+function updateAccuracy(){
+  const accuracy=calculateAccuracy();
+  document.getElementById("accuracyNumber").textContent=accuracy+"%";
+  document.getElementById("accuracyBar").style.width=accuracy+"%";
 
-  document.getElementById("accuracyNumber").textContent =
-    accuracy + "%";
+  const mobileRing=document.getElementById("mobileAccuracyRing");
+  const mobileValue=document.getElementById("mobileAccuracyValue");
+  if(mobileRing)mobileRing.style.setProperty("--progress",`${accuracy*3.6}deg`);
+  if(mobileValue)mobileValue.textContent=accuracy+"%";
 
-  document.getElementById("accuracyBar").style.width =
-    accuracy + "%";
+  let status="Нет данных";
+  let description="Добавьте изделия и заполните информацию, чтобы оценить точность технического задания.";
 
-  const mobileRing = document.getElementById("mobileAccuracyRing");
-  const mobileValue = document.getElementById("mobileAccuracyValue");
-
-  if (mobileRing) {
-    mobileRing.style.setProperty(
-      "--progress",
-      `${accuracy * 3.6}deg`
-    );
-  }
-
-  if (mobileValue) {
-    mobileValue.textContent = accuracy + "%";
-  }
-
-  let status = "Нет данных";
-  let description = "Добавьте изделия и заполните информацию, чтобы оценить точность технического задания.";
-
-  if (items.length) {
-    if (accuracy >= 90) {
-      status = "Отлично";
-      description = "Задание подробно заполнено. Информации достаточно для начала работы.";
-    } else if (accuracy >= 70) {
-      status = "Хорошо";
-      description = "Основная информация есть. Некоторые детали ещё можно уточнить.";
-    } else if (accuracy >= 40) {
-      status = "Нужно уточнить";
-      description = "В задании пока не хватает важных деталей и исходных материалов.";
-    } else {
-      status = "Недостаточно";
-      description = "Пока слишком мало информации для полноценной работы над проектом.";
+  if(items.length){
+    if(accuracy>=90){
+      status="Отлично";
+      description="Задание подробно заполнено. Информации достаточно для начала работы.";
+    }else if(accuracy>=70){
+      status="Хорошо";
+      description="Основная информация есть. Некоторые детали ещё можно уточнить.";
+    }else if(accuracy>=40){
+      status="Нужно уточнить";
+      description="В задании пока не хватает важных деталей и исходных материалов.";
+    }else{
+      status="Недостаточно";
+      description="Пока слишком мало информации для полноценной работы над проектом.";
     }
   }
-
-  document.getElementById("accuracyStatus").textContent = status;
-  document.getElementById("accuracyDescription").textContent = description;
+  document.getElementById("accuracyStatus").textContent=status;
+  document.getElementById("accuracyDescription").textContent=description;
 }
 
-/* ИНФОРМАЦИЯ О ПРОЕКТЕ */
+function updateSummary(){
+  const name=document.getElementById("projectName").value.trim();
+  const number=document.getElementById("projectNumber").value.trim();
+  const date=document.getElementById("eventDate").value;
+  const deadline=document.getElementById("projectDeadline").value;
+  const urgent=document.getElementById("projectUrgent").checked;
 
-function updateSummary() {
-  const name = document.getElementById("projectName").value.trim();
-  const number = document.getElementById("projectNumber").value.trim();
-  const date = document.getElementById("eventDate").value;
-  const deadline = document.getElementById("projectDeadline").value;
-  const urgent = document.getElementById("projectUrgent").checked;
+  document.getElementById("previewName").textContent=name||"Новый проект";
+  document.getElementById("previewNumber").textContent=number?"№ "+number:"№ не указан";
+  document.getElementById("previewDate").textContent=formatDate(date);
+  document.getElementById("previewDeadline").textContent=formatDate(deadline);
+  document.getElementById("previewItemCount").textContent=items.length;
+  document.getElementById("urgentBadge").classList.toggle("visible",urgent);
 
-  document.getElementById("previewName").textContent =
-    name || "Новый проект";
-
-  document.getElementById("previewNumber").textContent =
-    number ? "№ " + number : "№ не указан";
-
-  document.getElementById("previewDate").textContent =
-    formatDate(date);
-
-  document.getElementById("previewDeadline").textContent =
-    formatDate(deadline);
-
-  document.getElementById("previewItemCount").textContent =
-    items.length;
-
-  document.getElementById("urgentBadge").classList.toggle(
-    "visible", urgent
-  );
-
-  const mobileNumber = document.getElementById("mobileOrderNumber");
-  const mobileDate = document.getElementById("mobileEventDate");
-
-  if (mobileNumber) {
-    mobileNumber.textContent = number ? "№ " + number : "№ не указан";
-  }
-
-  if (mobileDate) {
-    mobileDate.textContent = date ? formatDate(date) : "Не указана";
-  }
-
+  const mobileNumber=document.getElementById("mobileOrderNumber");
+  const mobileDate=document.getElementById("mobileEventDate");
+  if(mobileNumber)mobileNumber.textContent=number?"№ "+number:"№ не указан";
+  if(mobileDate)mobileDate.textContent=date?formatDate(date):"Не указана";
   updateAccuracy();
 }
 
-projectFields.forEach(id => {
-  const element = document.getElementById(id);
-
-  element.addEventListener("input", updateSummary);
-  element.addEventListener("change", updateSummary);
-
-  if (element.tagName === "TEXTAREA") {
-    element.addEventListener("input", () => {
-      autoResizeTextarea(element);
-    });
+projectFields.forEach(id=>{
+  const element=document.getElementById(id);
+  element.addEventListener("input",updateSummary);
+  element.addEventListener("change",updateSummary);
+  if(element.tagName==="TEXTAREA"){
+    element.addEventListener("input",()=>autoResizeTextarea(element));
   }
 });
 
-/* ЧЕРНОВИК */
-
-function saveDraft() {
-  const project = {};
-
-  projectFields.forEach(id => {
-    const element = document.getElementById(id);
-
-    project[id] = element.type === "checkbox"
-      ? element.checked
-      : element.value;
+function saveDraft(){
+  const project={};
+  projectFields.forEach(id=>{
+    const element=document.getElementById(id);
+    project[id]=element.type==="checkbox"?element.checked:element.value;
   });
-
-  project.items = items;
-
-  try {
-    localStorage.setItem("studioBriefDraft", JSON.stringify(project));
-
-    document.getElementById("saveStatus").textContent =
-      "Сохранено локально · " +
-      new Date().toLocaleTimeString("ru-RU", {
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-
-  } catch {
+  project.items=items;
+  try{
+    localStorage.setItem("studioBriefDraft",JSON.stringify(project));
+    document.getElementById("saveStatus").textContent=
+      "Сохранено локально · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+  }catch{
     alert("Не удалось сохранить черновик. Возможно, превышен лимит хранилища.");
   }
 }
 
-function loadDraft() {
-  const saved = localStorage.getItem("studioBriefDraft");
+function loadDraft(){
+  const saved=localStorage.getItem("studioBriefDraft");
+  if(!saved){addItem();return;}
 
-  if (!saved) {
-    addItem();
-    return;
-  }
-
-  try {
-    const project = JSON.parse(saved);
-
-    projectFields.forEach(id => {
-      const element = document.getElementById(id);
-
-      if (element.type === "checkbox") {
-        element.checked = Boolean(project[id]);
-      } else {
-        element.value = project[id] || "";
-      }
+  try{
+    const project=JSON.parse(saved);
+    projectFields.forEach(id=>{
+      const element=document.getElementById(id);
+      if(element.type==="checkbox")element.checked=Boolean(project[id]);
+      else element.value=project[id]||"";
     });
 
-    items = (project.items || []).map(item => createItem({
-      ...item,
-      open: false,
-      selected: false
-    }));
-
-    if (!items.length) {
-      addItem();
-    } else {
-      renderItems();
-    }
-
-  } catch {
+    items=(project.items||[]).map(item=>createItem({...item,open:false,selected:false}));
+    if(!items.length)addItem();
+    else renderItems();
+  }catch{
     addItem();
   }
 
   document.querySelectorAll("textarea").forEach(autoResizeTextarea);
-
   updateSummary();
 }
 
 /* PDF */
 
-async function loadFontAsBase64(url) {
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error("Не удалось загрузить шрифт.");
+async function loadFontAsBase64(url){
+  const response=await fetch(url);
+  if(!response.ok)throw new Error("Не удалось загрузить шрифт.");
+  const buffer=await response.arrayBuffer();
+  const bytes=new Uint8Array(buffer);
+  let binary="";
+  const chunkSize=0x8000;
+  for(let i=0;i<bytes.length;i+=chunkSize){
+    binary+=String.fromCharCode(...bytes.subarray(i,i+chunkSize));
   }
-
-  const buffer = await response.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-
-  let binary = "";
-  const chunkSize = 0x8000;
-
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(
-      ...bytes.subarray(i, i + chunkSize)
-    );
-  }
-
   return btoa(binary);
 }
 
-async function exportPDF() {
-  const jsPDF = window.jspdf?.jsPDF;
-
-  if (!jsPDF) {
+async function exportPDF(){
+  const jsPDF=window.jspdf?.jsPDF;
+  if(!jsPDF){
     alert("Не удалось загрузить библиотеку PDF. Проверьте интернет-соединение.");
     return;
   }
 
-  const projectName =
-    document.getElementById("projectName").value.trim();
+  const projectName=document.getElementById("projectName").value.trim();
+  if(!projectName){alert("Укажите имена молодожёнов.");return;}
+  if(!items.length){alert("Добавьте хотя бы одно изделие.");return;}
+  if(items.some(item=>!item.name.trim())){alert("Укажите название для каждого изделия.");return;}
 
-  if (!projectName) {
-    alert("Укажите имена молодожёнов.");
-    return;
-  }
+  try{
+    const fontUrl="https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/roboto/Roboto%5Bwght%5D.ttf";
+    const fontBase64=await loadFontAsBase64(fontUrl);
+    const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
 
-  if (!items.length) {
-    alert("Добавьте хотя бы одно изделие.");
-    return;
-  }
+    doc.addFileToVFS("Roboto.ttf",fontBase64);
+    doc.addFont("Roboto.ttf","Roboto","normal");
+    doc.setFont("Roboto","normal");
 
-  if (items.some(item => !item.name.trim())) {
-    alert("Укажите название для каждого изделия.");
-    return;
-  }
+    const pageWidth=210,pageHeight=297,margin=20,contentWidth=170;
+    const dark=[43,43,43],muted=[130,130,130],light=[241,241,241];
+    let y=0,pageNumber=1;
 
-  try {
-    const fontUrl =
-      "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/roboto/Roboto%5Bwght%5D.ttf";
-
-    const fontBase64 = await loadFontAsBase64(fontUrl);
-
-    const doc = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4"
-    });
-
-    doc.addFileToVFS("Roboto.ttf", fontBase64);
-    doc.addFont("Roboto.ttf", "Roboto", "normal");
-    doc.setFont("Roboto", "normal");
-
-    const pageWidth = 210;
-    const pageHeight = 297;
-    const margin = 20;
-    const contentWidth = pageWidth - margin * 2;
-
-    const dark = [43, 43, 43];
-    const muted = [130, 130, 130];
-    const light = [241, 241, 241];
-
-    let y = 0;
-    let pageNumber = 1;
-
-    function setFont(size, color = dark) {
-      doc.setFont("Roboto", "normal");
+    function setFont(size,color=dark){
+      doc.setFont("Roboto","normal");
       doc.setFontSize(size);
       doc.setTextColor(...color);
     }
 
-    function drawHeader() {
-      doc.setDrawColor(225, 225, 225);
-      doc.line(margin, 14, pageWidth - margin, 14);
-
-      setFont(10, dark);
-      doc.text("STUDIO.", margin, 10);
-
-      setFont(8, muted);
-      doc.text("DESIGN BRIEF", pageWidth - margin, 10, {
-        align: "right"
-      });
+    function drawHeader(){
+      doc.setDrawColor(225,225,225);
+      doc.line(margin,14,pageWidth-margin,14);
+      setFont(10,dark);
+      doc.text("STUDIO.",margin,10);
+      setFont(8,muted);
+      doc.text("DESIGN BRIEF",pageWidth-margin,10,{align:"right"});
     }
 
-    function drawFooter() {
-      doc.setDrawColor(225, 225, 225);
-      doc.line(margin, pageHeight - 15, pageWidth - margin, pageHeight - 15);
-
-      setFont(8, muted);
-      doc.text(
-        "Техническое задание · " + projectName,
-        margin,
-        pageHeight - 9
-      );
-
-      doc.text(
-        String(pageNumber),
-        pageWidth - margin,
-        pageHeight - 9,
-        { align: "right" }
-      );
+    function drawFooter(){
+      doc.setDrawColor(225,225,225);
+      doc.line(margin,pageHeight-15,pageWidth-margin,pageHeight-15);
+      setFont(8,muted);
+      doc.text("Техническое задание · "+projectName,margin,pageHeight-9);
+      doc.text(String(pageNumber),pageWidth-margin,pageHeight-9,{align:"right"});
     }
 
-    function newPage() {
+    function newPage(){
       drawFooter();
       doc.addPage();
       pageNumber++;
       drawHeader();
-      y = 25;
+      y=25;
     }
 
-    function ensureSpace(height) {
-      if (y + height > pageHeight - 23) {
-        newPage();
-      }
+    function ensureSpace(height){
+      if(y+height>pageHeight-23)newPage();
     }
 
-    function drawLabel(text) {
+    function drawLabel(text){
       ensureSpace(9);
-      setFont(8, muted);
-      doc.text(text.toUpperCase(), margin, y);
-      y += 6;
+      setFont(8,muted);
+      doc.text(text.toUpperCase(),margin,y);
+      y+=6;
     }
 
-    function drawText(text, options = {}) {
-      const value = String(text || "").trim();
-      if (!value) return;
-
-      const size = options.size || 10;
-      const color = options.color || dark;
-
-      setFont(size, color);
-
-      const lines = doc.splitTextToSize(value, contentWidth);
-      const lineHeight = size * 0.48 + 1.5;
-      const totalHeight = lines.length * lineHeight;
-
-      ensureSpace(totalHeight + 3);
-
-      doc.text(lines, margin, y);
-      y += totalHeight + 3;
+    function drawText(text,options={}){
+      const value=String(text||"").trim();
+      if(!value)return;
+      const size=options.size||10;
+      const color=options.color||dark;
+      setFont(size,color);
+      const lines=doc.splitTextToSize(value,contentWidth);
+      const lineHeight=size*.48+1.5;
+      const totalHeight=lines.length*lineHeight;
+      ensureSpace(totalHeight+3);
+      doc.text(lines,margin,y);
+      y+=totalHeight+3;
     }
 
-    function drawDivider() {
+    function drawDivider(){
       ensureSpace(9);
-      y += 2;
-      doc.setDrawColor(225, 225, 225);
-      doc.line(margin, y, pageWidth - margin, y);
-      y += 10;
+      y+=2;
+      doc.setDrawColor(225,225,225);
+      doc.line(margin,y,pageWidth-margin,y);
+      y+=10;
     }
 
     drawHeader();
-    y = 35;
+    y=35;
+    setFont(8,muted);
+    doc.text("ТЕХНИЧЕСКОЕ ЗАДАНИЕ",margin,y);
+    y+=13;
 
-    setFont(8, muted);
-    doc.text("ТЕХНИЧЕСКОЕ ЗАДАНИЕ", margin, y);
+    setFont(25,dark);
+    const titleLines=doc.splitTextToSize(projectName,contentWidth);
+    doc.text(titleLines,margin,y);
+    y+=titleLines.length*11+5;
 
-    y += 13;
+    setFont(10,muted);
+    doc.text("Номер проекта: "+(document.getElementById("projectNumber").value||"—"),margin,y);
+    y+=9;
 
-    setFont(25, dark);
-    const titleLines = doc.splitTextToSize(projectName, contentWidth);
-    doc.text(titleLines, margin, y);
-
-    y += titleLines.length * 11 + 5;
-
-    setFont(10, muted);
-    doc.text(
-      "Номер проекта: " +
-      (document.getElementById("projectNumber").value || "—"),
-      margin,
-      y
-    );
-
-    y += 9;
-
-    if (document.getElementById("projectUrgent").checked) {
-      setFont(9, dark);
-      doc.text("СРОЧНЫЙ ПРОЕКТ", margin, y);
-      y += 9;
+    if(document.getElementById("projectUrgent").checked){
+      setFont(9,dark);
+      doc.text("СРОЧНЫЙ ПРОЕКТ",margin,y);
+      y+=9;
     }
 
     doc.setFillColor(...light);
-    doc.roundedRect(
-      margin, y, contentWidth, 36, 3, 3, "F"
-    );
+    doc.roundedRect(margin,y,contentWidth,36,3,3,"F");
 
-    const eventDate = formatDate(
-      document.getElementById("eventDate").value
-    );
+    const eventDate=formatDate(document.getElementById("eventDate").value);
+    const projectDeadline=formatDate(document.getElementById("projectDeadline").value);
 
-    const projectDeadline = formatDate(
-      document.getElementById("projectDeadline").value
-    );
+    setFont(8,muted);
+    doc.text("ДАТА МЕРОПРИЯТИЯ",margin+7,y+9);
+    doc.text("ОБЩИЙ ДЕДЛАЙН",margin+105,y+9);
 
-    setFont(8, muted);
-    doc.text("ДАТА МЕРОПРИЯТИЯ", margin + 7, y + 9);
-    doc.text("ОБЩИЙ ДЕДЛАЙН", margin + 105, y + 9);
+    setFont(11,dark);
+    doc.text(eventDate,margin+7,y+17);
+    doc.text(projectDeadline,margin+105,y+17);
 
-    setFont(11, dark);
-    doc.text(eventDate, margin + 7, y + 17);
-    doc.text(projectDeadline, margin + 105, y + 17);
+    setFont(8,muted);
+    doc.text("КОЛИЧЕСТВО ИЗДЕЛИЙ",margin+7,y+27);
+    setFont(11,dark);
+    doc.text(String(items.length),margin+105,y+27);
+    y+=47;
 
-    setFont(8, muted);
-    doc.text("КОЛИЧЕСТВО ИЗДЕЛИЙ", margin + 7, y + 27);
-
-    setFont(11, dark);
-    doc.text(String(items.length), margin + 105, y + 27);
-
-    y += 47;
-
-    const projectComment =
-      document.getElementById("projectComment").value.trim();
-
-    if (projectComment) {
+    const projectComment=document.getElementById("projectComment").value.trim();
+    if(projectComment){
       drawLabel("Общий комментарий");
       drawText(projectComment);
-      y += 3;
+      y+=3;
     }
 
     drawDivider();
     drawLabel("Содержание задания");
 
-    items.forEach((item, index) => {
+    items.forEach((item,index)=>{
       ensureSpace(20);
+      setFont(9,muted);
+      doc.text("ИЗДЕЛИЕ "+String(index+1).padStart(2,"0"),margin,y);
+      y+=8;
 
-      setFont(9, muted);
-      doc.text(
-        "ИЗДЕЛИЕ " + String(index + 1).padStart(2, "0"),
-        margin,
-        y
-      );
+      setFont(17,dark);
+      const nameLines=doc.splitTextToSize(item.name,contentWidth);
+      ensureSpace(nameLines.length*8+5);
+      doc.text(nameLines,margin,y);
+      y+=nameLines.length*8+3;
 
-      y += 8;
-
-      setFont(17, dark);
-
-      const nameLines = doc.splitTextToSize(
-        item.name,
-        contentWidth
-      );
-
-      ensureSpace(nameLines.length * 8 + 5);
-      doc.text(nameLines, margin, y);
-      y += nameLines.length * 8 + 3;
-
-      if (item.description.trim()) {
+      if(item.description.trim()){
         drawLabel("Описание задачи");
         drawText(item.description);
       }
-
-      if (item.wishes.trim()) {
+      if(item.wishes.trim()){
         drawLabel("Пожелания и особенности");
         drawText(item.wishes);
       }
-
-      if (item.files.length) {
+      if(item.files.length){
         drawLabel("Прикреплённые материалы");
-
-        item.files.forEach(file => {
-          drawText("• " + file.name, {
-            size: 9,
-            color: muted
-          });
-        });
+        item.files.forEach(file=>drawText("• "+file.name,{size:9,color:muted}));
       }
-
       drawDivider();
     });
 
     drawFooter();
-
-    const safeName = projectName
-      .replace(/[\\/:*?"<>|]/g, "")
-      .replace(/\s+/g, "_");
-
-    doc.save("TZ_" + safeName + ".pdf");
-
-  } catch (error) {
-    console.error("PDF export error:", error);
-
-    alert(
-      "Не удалось сформировать PDF. Проверьте подключение к интернету: библиотека или шрифт могли не загрузиться."
-    );
+    const safeName=projectName.replace(/[\\/:*?"<>|]/g,"").replace(/\s+/g,"_");
+    doc.save("TZ_"+safeName+".pdf");
+  }catch(error){
+    console.error("PDF export error:",error);
+    alert("Не удалось сформировать PDF. Проверьте подключение к интернету: библиотека или шрифт могли не загрузиться.");
   }
 }
 
-/* ПОЯВЛЕНИЕ МОБИЛЬНОЙ КАПСУЛЫ */
+/* МОБИЛЬНАЯ КАПСУЛА */
 
-function initMobileCapsule() {
-  const trigger = document.getElementById("mobileCapsuleTrigger");
-  const capsule = document.getElementById("mobileCapsule");
+function initMobileCapsule(){
+  const trigger=document.getElementById("mobileCapsuleTrigger");
+  const capsule=document.getElementById("mobileCapsule");
+  if(!trigger||!capsule||!("IntersectionObserver" in window))return;
 
-  if (!trigger || !capsule) return;
-
-  if (!("IntersectionObserver" in window)) return;
-
-  const observer = new IntersectionObserver(([entry]) => {
-    const isMobile = window.matchMedia("(max-width: 550px)").matches;
-
-    capsule.classList.toggle(
-      "visible",
-      isMobile &&
-      !entry.isIntersecting &&
-      entry.boundingClientRect.top < 0
-    );
-  }, {
-    threshold: 0
-  });
+  const observer=new IntersectionObserver(([entry])=>{
+    const isMobile=window.matchMedia("(max-width:550px)").matches;
+    capsule.classList.toggle("visible",isMobile&&!entry.isIntersecting&&entry.boundingClientRect.top<0);
+  },{threshold:0});
 
   observer.observe(trigger);
 
-  window.addEventListener("resize", () => {
-    if (!window.matchMedia("(max-width: 550px)").matches) {
+  window.addEventListener("resize",()=>{
+    if(!window.matchMedia("(max-width:550px)").matches){
       capsule.classList.remove("visible");
     }
   });
@@ -1972,6 +829,6 @@ initMobileCapsule();
 loadDraft();
 refreshIcons();
 </script>
-
 </body>
 </html>
+ 
