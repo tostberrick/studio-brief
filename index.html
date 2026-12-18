@@ -132,25 +132,35 @@ label {
   font-weight: 600;
 }
 
-input, textarea {
+/* ПОЛЯ ВВОДА */
+
+input:not([type="checkbox"]):not([type="file"]),
+textarea {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 12px;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  padding: 12px 13px;
   outline: none;
-  background: white;
+  background: #f8f8f8;
   color: var(--text);
-  transition: .2s;
+  transition: background .2s, border-color .2s, box-shadow .2s;
 }
 
-input:focus, textarea:focus {
-  border-color: #777;
-  box-shadow: 0 0 0 3px #f0f0f0;
+input:not([type="checkbox"]):not([type="file"]):hover,
+textarea:hover {
+  border-color: #d7d7d7;
+}
+
+input:not([type="checkbox"]):not([type="file"]):focus,
+textarea:focus {
+  background: white;
+  border-color: #aaa;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.035);
 }
 
 textarea {
   min-height: 105px;
-  resize: vertical;
+  resize: none;
   line-height: 1.5;
 }
 
@@ -430,14 +440,8 @@ textarea.small { min-height: 76px; }
 .items-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-bottom: 15px;
-}
-
-.items-heading h2 {
-  font-size: 17px;
-  margin: 0;
-  letter-spacing: -.3px;
 }
 
 .counter {
@@ -451,17 +455,22 @@ textarea.small { min-height: 76px; }
   gap: 11px;
 }
 
+/* Внешняя карточка изделия */
+
 .item {
-  border: 1px solid var(--line);
-  background: white;
-  border-radius: 11px;
+  border: 1px solid #e5e5e5;
+  background: #f6f6f6;
+  border-radius: 12px;
   overflow: hidden;
+  transition: border-color .2s, background .2s;
 }
 
-.item.selected { border-color: #777; }
+.item.selected {
+  border-color: #777;
+}
 
 .item-head {
-  min-height: 68px;
+  min-height: 72px;
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -480,27 +489,34 @@ textarea.small { min-height: 76px; }
   min-width: 0;
 }
 
+/* Название изделия */
+
 .item-name-input {
   width: 100%;
-  border: 0;
+  border: 0 !important;
   outline: none;
-  background: transparent;
-  padding: 3px 0;
+  background: transparent !important;
+  padding: 3px 0 !important;
   margin: 0;
-  border-radius: 0;
-  font-size: 13px;
-  font-weight: 700;
+  border-radius: 0 !important;
+  font-size: 16px !important;
+  font-weight: 750 !important;
+  letter-spacing: -.35px;
   color: var(--text);
   box-shadow: none !important;
+  transition: color .2s;
 }
 
+.item-name-input:hover,
 .item-name-input:focus {
-  border-bottom: 1px solid #999;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .item-name-input::placeholder {
   color: #999;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .item-meta {
@@ -536,14 +552,17 @@ textarea.small { min-height: 76px; }
 }
 
 .icon-btn:hover {
-  background: var(--bg);
+  background: #eaeaea;
   color: #222;
 }
+
+/* Содержимое изделия */
 
 .item-content {
   display: none;
   padding: 21px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid #e8e8e8;
+  background: white;
 }
 
 .item.open .item-content { display: block; }
@@ -783,29 +802,22 @@ textarea.small { min-height: 76px; }
     display: flex;
     position: fixed;
     z-index: 1000;
-
     top: 8px;
     left: 13px;
     right: 13px;
-
     height: 44px;
     padding: 5px 10px 5px 14px;
-
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-
     background: rgba(255,255,255,.96);
     border: 1px solid var(--line);
     border-radius: 999px;
-
     box-shadow: 0 4px 16px rgba(0,0,0,.07);
-
     opacity: 0;
     visibility: hidden;
     transform: translateY(-12px);
     pointer-events: none;
-
     transition:
       opacity .2s ease,
       transform .2s ease,
@@ -843,17 +855,14 @@ textarea.small { min-height: 76px; }
 
   .mobile-progress {
     --progress: 0deg;
-
     width: 32px;
     height: 32px;
     flex-shrink: 0;
-
     border-radius: 50%;
     background: conic-gradient(
       #292929 0deg var(--progress),
       #e9e9e9 var(--progress) 360deg
     );
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -882,6 +891,10 @@ textarea.small { min-height: 76px; }
   }
 
   .item-actions { gap: 0; }
+
+  .item-name-input {
+    font-size: 15px !important;
+  }
 }
 </style>
 </head>
@@ -960,12 +973,10 @@ textarea.small { min-height: 76px; }
 
       <section class="section">
         <div class="section-title">
-          <span class="section-number">02</span>
-          Изделия
+          Список изделий
         </div>
 
         <div class="items-heading">
-          <h2>Список изделий</h2>
           <span class="counter" id="itemCounter">0 изделий</span>
         </div>
 
@@ -1164,13 +1175,22 @@ function pluralizeItems(count) {
   return count + " изделий";
 }
 
+/* Добавление нового изделия:
+   предыдущее автоматически сворачивается */
+
 function addItem() {
-  items.push(createItem());
+  items.forEach(item => {
+    item.open = false;
+  });
+
+  const newItem = createItem();
+  items.push(newItem);
+
   renderItems();
 
   setTimeout(() => {
     const input = document.querySelector(
-      `[data-id="${items[items.length - 1].id}"] .item-name-input`
+      `[data-id="${newItem.id}"] .item-name-input`
     );
     input?.focus();
   }, 50);
@@ -1921,3 +1941,4 @@ refreshIcons();
 
 </body>
 </html>
+
