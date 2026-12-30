@@ -285,9 +285,7 @@ h1 {
   font-size: 10px;
 }
 
-/* Голография на всей открытке
-   Возвращён исходный принцип наложения:
-   без soft-light, чтобы цвет был виден на белом фоне. */
+/* Голография на всей открытке */
 
 .card-foil {
   position: absolute;
@@ -320,12 +318,80 @@ h1 {
   opacity: .88;
 }
 
+/* НОВЫЙ ЭФФЕКТ 1 — РАДУЖНАЯ ДИФРАКЦИЯ */
+
+.card-diffraction {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  border-radius: inherit;
+  pointer-events: none;
+
+  background:
+    repeating-linear-gradient(
+      115deg,
+      transparent 0px,
+      rgba(255,255,255,.035) 1px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(
+      112deg,
+      transparent 0%,
+      rgba(255, 90, 160, .13) 17%,
+      rgba(255, 210, 135, .12) 25%,
+      transparent 35%,
+      rgba(125, 225, 220, .14) 48%,
+      rgba(115, 165, 255, .15) 58%,
+      transparent 70%,
+      rgba(195, 135, 255, .14) 83%,
+      rgba(255, 125, 190, .12) 93%,
+      transparent 100%
+    );
+
+  background-size: 100% 100%, 220% 220%;
+  background-position: center, var(--px) var(--py);
+
+  opacity: .8;
+}
+
+/* НОВЫЙ ЭФФЕКТ 2 — УЗКИЙ ЗЕРКАЛЬНЫЙ БЛИК */
+
+.card-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  border-radius: inherit;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      112deg,
+      transparent 0%,
+      transparent 40%,
+      rgba(255,255,255,0) 45%,
+      rgba(255,180,220,.13) 47%,
+      rgba(255,255,255,.78) 49%,
+      rgba(255,255,255,.95) 50%,
+      rgba(160,220,255,.22) 52%,
+      rgba(255,255,255,0) 55%,
+      transparent 60%,
+      transparent 100%
+    );
+
+  background-size: 250% 250%;
+  background-position: var(--px) var(--py);
+
+  opacity: .48;
+  filter: blur(.35px);
+}
+
 /* Общий световой блик */
 
 .card-glare {
   position: absolute;
   inset: 0;
-  z-index: 11;
+  z-index: 13;
   border-radius: inherit;
   pointer-events: none;
 
@@ -347,7 +413,7 @@ h1 {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 12;
+  z-index: 14;
   border-radius: inherit;
   pointer-events: none;
 
@@ -484,6 +550,8 @@ h1 {
       </div>
 
       <div class="card-foil"></div>
+      <div class="card-diffraction"></div>
+      <div class="card-shine"></div>
       <div class="card-glare"></div>
 
     </article>
@@ -655,13 +723,13 @@ function handleOrientation(event) {
   const deltaGamma = event.gamma - sensorBaseline.gamma;
 
   const tiltX = clamp(deltaBeta, -35, 35);
-const tiltY = clamp(deltaGamma, -35, 35);
+  const tiltY = clamp(deltaGamma, -35, 35);
 
-target.rx = clamp(tiltX * -0.65, -20, 20);
-target.ry = clamp(tiltY * 0.65, -20, 20);
+  target.rx = clamp(tiltX * -0.65, -20, 20);
+  target.ry = clamp(tiltY * 0.65, -20, 20);
 
-target.px = clamp(50 + tiltY * 2.8, 0, 100);
-target.py = clamp(50 + tiltX * 2.8, 0, 100);
+  target.px = clamp(50 + tiltY * 2.8, 0, 100);
+  target.py = clamp(50 + tiltX * 2.8, 0, 100);
 
   startAnimation();
 }
