@@ -178,7 +178,7 @@ body {
   font-size: 11px;
 }
 
-/* Голография на фотографии — ослаблена */
+/* Голография на фотографии */
 
 .image-foil {
   position: absolute;
@@ -211,7 +211,7 @@ body {
   opacity: .42;
 }
 
-/* Блик на фотографии — ослаблен */
+/* Блик на фотографии */
 
 .image-glare {
   position: absolute;
@@ -285,7 +285,9 @@ h1 {
   font-size: 10px;
 }
 
-/* Голография на всей открытке — усилена */
+/* Голография на всей открытке
+   Возвращён исходный принцип наложения:
+   без soft-light, чтобы цвет был виден на белом фоне. */
 
 .card-foil {
   position: absolute;
@@ -295,34 +297,27 @@ h1 {
   pointer-events: none;
 
   background:
-    radial-gradient(
-      ellipse 32% 38% at var(--px) var(--py),
-      rgba(255,255,255,.22) 0%,
-      rgba(255,210,245,.12) 35%,
-      transparent 75%
-    ),
     linear-gradient(
       112deg,
       transparent 0%,
       transparent 8%,
-      rgba(255, 105, 175, .21) 15%,
-      rgba(255, 205, 130, .18) 23%,
+      rgba(255, 105, 175, .16) 15%,
+      rgba(255, 205, 130, .15) 23%,
       transparent 31%,
       transparent 43%,
-      rgba(105, 220, 205, .22) 50%,
-      rgba(115, 170, 255, .19) 59%,
+      rgba(105, 220, 205, .17) 50%,
+      rgba(115, 170, 255, .16) 59%,
       transparent 67%,
       transparent 78%,
-      rgba(190, 140, 255, .21) 85%,
-      rgba(255, 160, 205, .17) 92%,
+      rgba(190, 140, 255, .17) 85%,
+      rgba(255, 160, 205, .14) 92%,
       transparent 100%
     );
 
-  background-size: 100% 100%, 180% 180%;
-  background-position: center, var(--px) var(--py);
+  background-size: 180% 180%;
+  background-position: var(--px) var(--py);
 
   opacity: .88;
-  mix-blend-mode: soft-light;
 }
 
 /* Общий световой блик */
@@ -336,9 +331,9 @@ h1 {
 
   background:
     radial-gradient(
-      ellipse 25% 30% at var(--px) var(--py),
+      ellipse 23% 27% at var(--px) var(--py),
       rgba(255,255,255,.42) 0%,
-      rgba(255,255,255,.13) 35%,
+      rgba(255,255,255,.12) 35%,
       transparent 75%
     );
 
@@ -377,7 +372,7 @@ h1 {
   padding: 10px 15px;
   border: 0;
   border-radius: 30px;
-  background: #fff;
+  background: white;
   color: #555;
   font: 600 11px Inter, sans-serif;
   cursor: pointer;
@@ -618,8 +613,6 @@ function onPointerMove(event) {
   startAnimation();
 }
 
-/* Возврат в исходное состояние */
-
 function onPointerLeave() {
   if (activeInput !== "mouse") return;
 
@@ -636,9 +629,6 @@ function onPointerLeave() {
 const sensorButton = document.getElementById("sensorButton");
 const hintText = document.getElementById("hintText");
 
-let sensorActive = false;
-let sensorBaseline = null;
-
 const hasOrientation = "DeviceOrientationEvent" in window;
 
 if (hasOrientation && !reduceMotion) {
@@ -646,13 +636,10 @@ if (hasOrientation && !reduceMotion) {
   hintText.textContent = "Или включите управление наклоном телефона";
 }
 
+let sensorBaseline = null;
+
 function handleOrientation(event) {
   if (event.beta === null || event.gamma === null) return;
-
-  /*
-    Первое измерение становится нейтральным положением.
-    Так карточка не наклоняется сама по себе при включении.
-  */
 
   if (!sensorBaseline) {
     sensorBaseline = {
@@ -667,38 +654,17 @@ function handleOrientation(event) {
   const deltaBeta = event.beta - sensorBaseline.beta;
   const deltaGamma = event.gamma - sensorBaseline.gamma;
 
-  /*
-    Ограничиваем диапазон наклона.
-    Максимальное вращение карточки — 8 градусов.
-  */
+  const tiltX = clamp(deltaBeta, -35, 35);
+const tiltY = clamp(deltaGamma, -35, 35);
 
-  const tiltX = clamp(deltaBeta, -25, 25);
-  const tiltY = clamp(deltaGamma, -25, 25);
+target.rx = clamp(tiltX * -0.65, -20, 20);
+target.ry = clamp(tiltY * 0.65, -20, 20);
 
-  target.rx = clamp(tiltX * -0.32, -8, 8);
-  target.ry = clamp(tiltY * 0.32, -8, 8);
-
-  /*
-    Положение радужного блика тоже реагирует
-    на наклон устройства.
-  */
-
-  target.px = clamp(50 + tiltY * 2, 0, 100);
-  target.py = clamp(50 + tiltX * 2, 0, 100);
-
-  if (reduceMotion) {
-    current.rx = 0;
-    current.ry = 0;
-    current.px = target.px;
-    current.py = target.py;
-    render();
-    return;
-  }
+target.px = clamp(50 + tiltY * 2.8, 0, 100);
+target.py = clamp(50 + tiltX * 2.8, 0, 100);
 
   startAnimation();
 }
-
-/* Запуск датчиков по нажатию */
 
 async function enableSensors() {
   if (!hasOrientation) {
@@ -709,11 +675,6 @@ async function enableSensors() {
   sensorButton.disabled = true;
 
   try {
-    /*
-      На iOS требуется отдельное разрешение.
-      На Android этот шаг обычно не нужен.
-    */
-
     if (
       typeof DeviceOrientationEvent.requestPermission === "function"
     ) {
@@ -735,7 +696,6 @@ async function enableSensors() {
       true
     );
 
-    sensorActive = true;
     sensorButton.textContent = "Наклон включён";
     hintText.textContent = "Наклоняйте телефон, чтобы управлять открыткой";
 
@@ -768,10 +728,8 @@ function startAnimation() {
   }
 }
 
-/* Плавная анимация */
-
 function animate() {
-  const easing = 0.09;
+  const easing = activeInput === "sensor" ? 0.22 : 0.09;
 
   current.rx += (target.rx - current.rx) * easing;
   current.ry += (target.ry - current.ry) * easing;
@@ -798,8 +756,6 @@ function animate() {
     animationFrame = null;
   }
 }
-
-/* Применение значений */
 
 function render() {
   card.style.setProperty("--rx", `${current.rx}deg`);
