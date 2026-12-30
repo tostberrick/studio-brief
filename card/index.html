@@ -205,12 +205,6 @@ body {
   border-radius: 0 0 15px 15px;
 }
 
-/*
-  Заголовок и описание располагаются выше
-  всех голографических слоёв.
-  Остальной текст остаётся под голографией.
-*/
-
 .content h1,
 .content .description {
   position: relative;
@@ -400,6 +394,89 @@ h1 {
     inset 0 0 0 1px rgba(190,150,255,.12);
 }
 
+/* Кнопка включения магии */
+
+.magic-button {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 9998;
+
+  transform: translateX(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 48px;
+  padding: 0 23px;
+
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    conic-gradient(
+      from 0deg,
+      #ff9acb,
+      #ffd49a,
+      #c8f0d9,
+      #9bdcf5,
+      #b9a5ff,
+      #f2a9df,
+      #ff9acb
+    ) border-box;
+
+  color: #242424;
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -.2px;
+
+  white-space: nowrap;
+  cursor: pointer;
+
+  box-shadow:
+    0 5px 22px rgba(160,135,220,.13),
+    0 0 15px rgba(210,175,255,.12),
+    inset 0 1px 0 rgba(255,255,255,.95);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transition:
+    opacity .3s ease,
+    visibility .3s ease,
+    box-shadow .3s ease,
+    transform .2s ease;
+}
+
+.magic-button.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.magic-button:active {
+  transform: translateX(-50%) scale(.96);
+}
+
+.magic-button:hover {
+  box-shadow:
+    0 6px 25px rgba(160,135,220,.2),
+    0 0 22px rgba(210,175,255,.22),
+    inset 0 1px 0 rgba(255,255,255,.95);
+}
+
+.magic-button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  color: #8e7ac1;
+}
+
 /* Иконка свёрнутой открытки */
 
 .restore-button {
@@ -475,6 +552,10 @@ h1 {
     left: 16px;
     bottom: 16px;
   }
+
+  .magic-button {
+    bottom: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -541,6 +622,27 @@ h1 {
   </div>
 </main>
 
+<!-- Кнопка включения гироскопа на iPhone -->
+
+<button
+  class="magic-button"
+  id="magicButton"
+  type="button"
+>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/>
+    <path d="m19 14 1 2.5 2.5 1-2.5 1L19 21l-1-2.5-2.5-1 2.5-1 1-2.5Z"/>
+  </svg>
+  <span>Включить магию</span>
+</button>
+
 <button
   class="restore-button"
   id="restoreButton"
@@ -574,6 +676,7 @@ const card = document.getElementById("postcard");
 const cardImage = document.getElementById("cardImage");
 const placeholder = document.getElementById("placeholder");
 const restoreButton = document.getElementById("restoreButton");
+const magicButton = document.getElementById("magicButton");
 
 let imageAttempt = 0;
 
@@ -711,14 +814,35 @@ function onPointerLeave() {
 }
 
 /* =====================================================
-   АВТОМАТИЧЕСКОЕ УПРАВЛЕНИЕ НАКЛОНОМ
+   УПРАВЛЕНИЕ ГИРОСКОПОМ
    ===================================================== */
 
 const hasOrientation = "DeviceOrientationEvent" in window;
 
+/*
+  Определяем iPhone и iPad.
+  На iPadOS устройство иногда представляется как Mac,
+  поэтому дополнительно проверяем количество касаний.
+*/
+
+const userAgent = navigator.userAgent || "";
+
+const isAppleMobile =
+  /iPhone|iPad|iPod/i.test(userAgent) ||
+  (
+    navigator.platform === "MacIntel" &&
+    navigator.maxTouchPoints > 1
+  );
+
+const needsSensorButton =
+  isAppleMobile && hasOrientation;
+
 let sensorStarted = false;
 let sensorBaseline = null;
-let sensorPermissionRequested = false;
+
+if (needsSensorButton) {
+  magicButton.classList.add("visible");
+}
 
 function handleOrientation(event) {
   if (event.beta === null || event.gamma === null) return;
@@ -763,12 +887,19 @@ function startSensorListening() {
   sensorStarted = true;
 }
 
-async function requestSensorAccess() {
-  if (!hasOrientation || sensorStarted || sensorPermissionRequested) {
-    return;
-  }
+/*
+  Отдельный запуск датчика по нажатию кнопки.
+  Это позволяет выполнить системный запрос разрешения
+  непосредственно внутри действия пользователя.
+*/
 
-  sensorPermissionRequested = true;
+async function requestSensorAccess() {
+  if (!hasOrientation || sensorStarted) return;
+
+  const buttonLabel = magicButton.querySelector("span");
+
+  magicButton.disabled = true;
+  buttonLabel.textContent = "Пробуждаем магию...";
 
   try {
     if (
@@ -778,37 +909,39 @@ async function requestSensorAccess() {
         await DeviceOrientationEvent.requestPermission();
 
       if (permission !== "granted") {
+        buttonLabel.textContent = "Попробовать ещё раз";
+        magicButton.disabled = false;
         return;
       }
     }
 
     startSensorListening();
 
+    magicButton.classList.remove("visible");
+
   } catch (error) {
     console.warn("Не удалось получить доступ к датчикам:", error);
+
+    buttonLabel.textContent = "Попробовать ещё раз";
+    magicButton.disabled = false;
   }
 }
 
-/*
-  Android и браузеры без специального запроса разрешения:
-  запускаем датчик сразу.
+magicButton.addEventListener("click", (event) => {
+  event.stopPropagation();
+  requestSensorAccess();
+});
 
-  iOS:
-  запрашиваем разрешение при первом касании экрана.
+/*
+  Android и другие устройства без специального запроса:
+  гироскоп запускается автоматически.
+
+  iPhone и iPad:
+  ждём отдельного нажатия кнопки.
 */
 
-if (hasOrientation) {
-  if (
-    typeof DeviceOrientationEvent.requestPermission !== "function"
-  ) {
-    startSensorListening();
-  } else {
-    document.addEventListener(
-      "pointerdown",
-      requestSensorAccess,
-      { once: true, passive: true }
-    );
-  }
+if (hasOrientation && !needsSensorButton) {
+  startSensorListening();
 }
 
 /* =====================================================
@@ -962,12 +1095,6 @@ async function animateCard(direction) {
 
   card.style.visibility = "hidden";
 
-  /*
-    Анимация использует только transform и opacity.
-    Blur и clip-path убраны, чтобы сократить нагрузку
-    на отрисовку во время перехода.
-  */
-
   const full = {
     transform: "translate3d(0, 0, 0) scale(1, 1) rotate(0deg)",
     opacity: 1
@@ -1029,13 +1156,13 @@ async function animateCard(direction) {
 
 /*
   Любое нажатие по экрану сворачивает открытку.
-  Нажатие по иконке — исключение: оно раскрывает её.
+  Кнопки гироскопа и восстановления — исключения.
 */
 
 document.addEventListener("click", (event) => {
   if (
     event.target instanceof Element &&
-    event.target.closest("#restoreButton")
+    event.target.closest("#restoreButton, #magicButton")
   ) {
     return;
   }
