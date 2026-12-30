@@ -7,65 +7,38 @@
 <title>WATERFUL — Vintage Ring Toss</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{
-  margin:0;width:100%;height:100%;overflow:hidden;
-  background:#d8d0b9;
-  touch-action:none;
-  font-family:Georgia,"Times New Roman",serif;
-}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d8d0b9;touch-action:none;font-family:Georgia,"Times New Roman",serif}
 body{display:flex;align-items:center;justify-content:center}
-.game{
-  width:min(100vw,430px);
-  height:min(100dvh,838px);
-  aspect-ratio:390/760;
-  position:relative;
-  filter:drop-shadow(0 18px 22px rgba(45,37,23,.28));
-}
+.game{width:min(100vw,430px);height:min(100dvh,838px);aspect-ratio:390/760;position:relative;filter:drop-shadow(0 18px 22px rgba(45,37,23,.28))}
 canvas{width:100%;height:100%;display:block;touch-action:none}
 </style>
 </head>
 <body>
 <div class="game"><canvas id="game"></canvas></div>
-
 <script>
 "use strict";
 
-/* ======================================================
-   WATERFUL — VINTAGE EDITION
-
-   Кнопки создают отдельные импульсы воды.
-   Кольца имеют настоящее отверстие.
-   Штырьки проверяют прохождение кольца через отверстие.
-   ====================================================== */
+/* WATERFUL — VINTAGE RING TOSS */
 
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
-
 const W=390,H=760;
 const DPR=Math.min(devicePixelRatio||1,2);
-
 canvas.width=W*DPR;
 canvas.height=H*DPR;
 ctx.setTransform(DPR,0,0,DPR,0,0);
 
-const chamber={
-  left:43,right:347,
-  top:153,bottom:590
-};
-
+const chamber={left:43,right:347,top:153,bottom:590};
 const NX=27,NY=39;
 const CW=(chamber.right-chamber.left)/(NX-1);
 const CH=(chamber.bottom-chamber.top)/(NY-1);
 const N=NX*NY;
 
-let U=new Float32Array(N);
-let V=new Float32Array(N);
-let oldU=new Float32Array(N);
-let oldV=new Float32Array(N);
+let U=new Float32Array(N),V=new Float32Array(N);
+let oldU=new Float32Array(N),oldV=new Float32Array(N);
 
-const OUTER=15;
-const INNER=8.5;
-const PEG_R=3.2;
+const OUTER=15,INNER=8.5;
+const FLOOR=558;
 
 const pegs=[
   {x:112,tip:275,base:405,rings:[]},
@@ -73,34 +46,27 @@ const pegs=[
   {x:278,tip:275,base:405,rings:[]}
 ];
 
-const pumps=[
-  {x:125,target:112},
-  {x:265,target:278}
-];
+const pumps=[{x:125,target:112},{x:265,target:278}];
 
-let rings=[];
-let particles=[];
-let score=0;
+let rings=[],particles=[],score=0;
 let pulseFlash=[0,0];
-let tiltX=0,tiltY=0;
-let sensorActive=false;
-let lastTime=0;
-let audio=null;
-let activePointer=null;
-let pointerStart=null;
+let tiltX=0,tiltY=0,sensorActive=false;
+let tiltRequested=false;
+let lastTime=0,audio=null;
+let activePointer=null,pointerStart=null;
+
+/* Новая система удержания помп */
+const pumpPointers=new Map();
+const PUMP_REPEAT_MS=180;
 
 const colors=[
-  "#e9a23b",
-  "#d95d4f",
-  "#5a9e91",
-  "#8274b5",
-  "#d6bd55"
+  "#e9a23b","#d95d4f","#5a9e91",
+  "#8274b5","#d6bd55","#e17b45","#6e9db0"
 ];
 
 function idx(x,y){return y*NX+x}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function mix(a,b,t){return a+(b-a)*t}
-function gauss(v,w){return Math.exp(-(v*v)/(w*w))}
 
 function resetGame(){
   rings=[];
@@ -108,19 +74,23 @@ function resetGame(){
   pegs.forEach(p=>p.rings=[]);
   score=0;
 
-  const pos=[
-    [105,548],[145,548],[185,548],
-    [225,548],[265,548]
+  const positions=[
+    [68,540],[110,540],[152,540],[195,540],
+    [238,540],[280,540],[322,540]
   ];
 
-  pos.forEach((p,i)=>{
+  positions.forEach((p,i)=>{
     rings.push({
       x:p[0],y:p[1],
       vx:0,vy:0,
       angle:Math.random()*Math.PI*2,
       spin:0,
+      flowSeed:Math.random()*Math.PI*2,
       color:colors[i],
       mounted:false,
+      mounting:false,
+      mountProgress:0,
+      mountFrom:null,
       peg:null,
       mountHeight:0
     });
@@ -130,9 +100,9 @@ function resetGame(){
   oldU.fill(0);oldV.fill(0);
 }
 
-/* ======================================================
-   ВОДА: ИМПУЛЬСЫ И ИНЕРЦИЯ
-   ====================================================== */
+/* =========================================
+   ВОДА
+========================================= */
 
 function sample(field,x,y){
   const gx=clamp((x-chamber.left)/CW,0,NX-1.001);
@@ -143,8 +113,7 @@ function sample(field,x,y){
 
   return mix(
     mix(field[idx(x0,y0)],field[idx(x1,y0)],tx),
-    mix(field[idx(x0,y1)],field[idx(x1,y1)],tx),
-    ty
+    mix(field[idx(x0,y1)],field[idx(x1,y1)],tx),ty
   );
 }
 
@@ -155,7 +124,7 @@ function impulse(x,y,dx,dy,radius){
       const py=chamber.top+gy*CH;
       const d2=(px-x)**2+(py-y)**2;
       const w=Math.exp(-d2/(radius*radius));
-      if(w<.004)continue;
+      if(w<.003)continue;
       const k=idx(gx,gy);
       U[k]+=dx*w;
       V[k]+=dy*w;
@@ -167,23 +136,28 @@ function pumpPulse(side){
   const p=pumps[side];
   const direction=side===0?1:-1;
 
-  // Основной короткий толчок вверх
-  impulse(p.x,535,0,-440,53);
-
-  // Боковые части импульса создают закрутку
-  impulse(p.x-25,520,-direction*130,-70,72);
-  impulse(p.x+25,520,direction*130,-70,72);
-
-  // Обратное течение выше сопла
-  impulse(p.x,450,direction*65,35,90);
+  impulse(p.x,535,0,-570,72);
+  impulse(p.x-30,520,-direction*145,-95,85);
+  impulse(p.x+30,520,direction*145,-95,85);
+  impulse(p.x,450,direction*80,-75,105);
+  impulse(p.x,500,0,-170,95);
 
   pulseFlash[side]=1;
-  bubbles(p.x,530,9);
+  bubbles(p.x,530,12);
   sound();
 }
 
+/* Повторная подача воды при удержании кнопки */
+function updateHeldPumps(time){
+  for(const [pointerId,data] of pumpPointers){
+    if(time>=data.nextPulse){
+      pumpPulse(data.side);
+      data.nextPulse=time+PUMP_REPEAT_MS;
+    }
+  }
+}
+
 function updateWater(dt){
-  // Гравитационное воздействие наклона на жидкость
   for(let y=0;y<NY;y++){
     for(let x=0;x<NX;x++){
       const k=idx(x,y);
@@ -195,12 +169,12 @@ function updateWater(dt){
   oldU.set(U);
   oldV.set(V);
 
-  // Адвекция — вода переносит собственную скорость
   for(let y=0;y<NY;y++){
     for(let x=0;x<NX;x++){
       const k=idx(x,y);
       const bx=clamp(x-oldU[k]*dt/CW,0,NX-1.001);
       const by=clamp(y-oldV[k]*dt/CH,0,NY-1.001);
+
       const x0=Math.floor(bx),y0=Math.floor(by);
       const x1=Math.min(NX-1,x0+1);
       const y1=Math.min(NY-1,y0+1);
@@ -217,15 +191,13 @@ function updateWater(dt){
     }
   }
 
-  // Вязкость и затухание
   const damping=Math.pow(.984,dt*60);
 
   for(let k=0;k<N;k++){
-    U[k]=clamp(U[k]*damping,-480,480);
-    V[k]=clamp(V[k]*damping,-480,480);
+    U[k]=clamp(U[k]*damping,-520,520);
+    V[k]=clamp(V[k]*damping,-520,520);
   }
 
-  // Стенки камеры
   for(let y=0;y<NY;y++){
     U[idx(0,y)]=Math.max(0,U[idx(0,y)]);
     U[idx(NX-1,y)]=Math.min(0,U[idx(NX-1,y)]);
@@ -237,165 +209,238 @@ function updateWater(dt){
   }
 }
 
-/* ======================================================
-   НАСАЖИВАНИЕ НА ШТЫРИ
+/* =========================================
+   ВЗАИМОДЕЙСТВИЕ КОЛЕЦ С ВОДОЙ
+========================================= */
 
-   Геометрия:
-   - внешний радиус кольца OUTER;
-   - отверстие INNER;
-   - штырёк PEG_R.
+function getRingFlow(r){
+  const centerX=sample(U,r.x,r.y);
+  const centerY=sample(V,r.x,r.y);
 
-   Для успешного надевания штырёк должен пройти
-   через отверстие, а не просто коснуться кольца.
-   ====================================================== */
+  const leftX=sample(U,r.x-11,r.y);
+  const rightX=sample(U,r.x+11,r.y);
+  const upperY=sample(V,r.x,r.y-9);
+  const lowerY=sample(V,r.x,r.y+9);
 
-function tryMount(r,peg,oldY){
-  if(r.mounted)return false;
-
-  const aperture=INNER-PEG_R;
-  const dx=Math.abs(r.x-peg.x);
-
-  // Кольцо проходит кончик снизу вверх.
-  const crossedTip=
-    oldY>peg.tip+1 &&
-    r.y<=peg.tip+1 &&
-    r.vy<0;
-
-  if(!crossedTip)return false;
-
-  // Центр штырька должен пройти через отверстие.
-  if(dx<=aperture){
-    mountRing(r,peg);
-    return true;
-  }
-
-  // Если кольцо попало в область кончика,
-  // но отверстие не совпало — физическое столкновение.
-  const distance=Math.hypot(r.x-peg.x,r.y-peg.tip);
-  if(distance<OUTER+PEG_R+1){
-    const nx=(r.x-peg.x)/(distance||1);
-    const ny=(r.y-peg.tip)/(distance||1);
-    const overlap=OUTER+PEG_R+1-distance;
-
-    r.x+=nx*overlap;
-    r.y+=ny*overlap;
-
-    const vn=r.vx*nx+r.vy*ny;
-    if(vn<0){
-      r.vx-=1.55*vn*nx;
-      r.vy-=1.55*vn*ny;
-    }
-  }
-
-  return false;
+  return {
+    x:centerX*.55+(leftX+rightX)*.225,
+    y:centerY*.6+(upperY+lowerY)*.2
+  };
 }
 
-function mountRing(r,peg){
-  if(r.mounted)return;
+/* =========================================
+   НАСАЖИВАНИЕ
+========================================= */
 
-  r.mounted=true;
+const CAPTURE_X=6.5;
+const CAPTURE_Y=5;
+const MOUNT_DURATION=.42;
+const MOUNT_SPACING=8.2;
+
+function tryMount(r,peg,oldX,oldY){
+  if(r.mounted||r.mounting)return false;
+
+  if(r.vy<=0)return false;
+
+  const oldRel=peg.tip-oldY;
+  const newRel=peg.tip-r.y;
+
+  if(!(oldRel>CAPTURE_Y && newRel<=CAPTURE_Y && newRel<oldRel)){
+    return false;
+  }
+
+  const denominator=oldRel-newRel;
+  if(denominator<=0)return false;
+
+  const t=clamp((oldRel-CAPTURE_Y)/denominator,0,1);
+  const crossingX=mix(oldX,r.x,t);
+
+  if(Math.abs(peg.x-crossingX)>CAPTURE_X)return false;
+
+  startMount(r,peg);
+  return true;
+}
+
+function startMount(r,peg){
+  if(r.mounted||r.mounting)return;
+
+  r.mounting=true;
   r.peg=peg;
-  r.vx=0;r.vy=0;r.spin=0;
+  r.vx=0;
+  r.vy=0;
+  r.spin=0;
+  r.mountProgress=0;
 
+  r.mountFrom={
+    x:r.x,
+    y:r.y,
+    angle:r.angle
+  };
+
+  r.mountHeight=peg.rings.length;
   peg.rings.push(r);
-  score++;
 
-  // Кольца физически складываются на штырьке.
-  // Их высота зависит от количества уже надетых колец.
-  peg.rings.forEach((ring,i)=>{
-    ring.x=peg.x;
-    ring.y=peg.tip-OUTER*.55-i*12;
-    ring.mountHeight=i;
-  });
-
-  bubbles(peg.x,peg.tip,13);
+  bubbles(peg.x,peg.tip,9);
   sound(true);
 }
 
-function collideWithPeg(r,peg){
-  if(r.mounted)return;
+function updateMounting(dt){
+  for(const r of rings){
+    if(!r.mounting)continue;
 
-  const dx=r.x-peg.x;
-  const dy=r.y-clamp(r.y,peg.tip,peg.base);
-  const distance=Math.hypot(dx,dy);
+    r.mountProgress=clamp(r.mountProgress+dt/MOUNT_DURATION,0,1);
 
-  if(distance<.001)return;
+    const t=r.mountProgress;
+    const ease=t*t*(3-2*t);
+    const index=r.peg.rings.indexOf(r);
+    const targetY=r.peg.base-OUTER*.55-index*MOUNT_SPACING;
 
-  const aperture=INNER-PEG_R;
+    r.x=mix(r.mountFrom.x,r.peg.x,ease);
+    r.y=mix(r.mountFrom.y,targetY,ease);
+    r.angle=mix(r.mountFrom.angle,0,ease);
 
-  // Если штырёк уже находится внутри отверстия,
-  // кольцо свободно скользит по нему.
-  const insideHole=
-    Math.abs(dx)<aperture &&
-    r.y>=peg.tip+2 &&
-    r.y<=peg.base+OUTER;
+    if(t>=1){
+      r.mounting=false;
+      r.mounted=true;
+      r.x=r.peg.x;
+      r.y=targetY;
+      r.vx=0;r.vy=0;r.spin=0;
+      score++;
+      bubbles(r.peg.x,targetY,6);
+    }
+  }
 
-  if(insideHole)return;
+  for(const peg of pegs){
+    peg.rings.forEach((r,i)=>{
+      if(r.mounting)return;
+      const targetY=peg.base-OUTER*.55-i*MOUNT_SPACING;
+      r.y=mix(r.y,targetY,Math.min(1,dt*12));
+    });
+  }
+}
 
-  // Столкновение внешнего края кольца со штырьком.
-  const collisionDistance=OUTER+PEG_R;
+/* =========================================
+   СТОЛКНОВЕНИЯ МЕЖДУ КОЛЬЦАМИ
+========================================= */
 
-  if(distance<collisionDistance){
-    const nx=dx/distance;
-    const ny=dy/distance;
-    const overlap=collisionDistance-distance;
+const RING_DISTANCE=32;
 
-    r.x+=nx*overlap;
-    r.y+=ny*overlap;
+function collideRings(){
+  for(let pass=0;pass<10;pass++){
+    for(let i=0;i<rings.length;i++){
+      for(let j=i+1;j<rings.length;j++){
+        const a=rings[i],b=rings[j];
 
-    const vn=r.vx*nx+r.vy*ny;
+        if(a.mounting&&b.mounting)continue;
+        if(a.mounted&&b.mounted)continue;
 
-    if(vn<0){
-      r.vx-=1.65*vn*nx;
-      r.vy-=1.65*vn*ny;
+        let dx=b.x-a.x;
+        let dy=b.y-a.y;
+        let d=Math.hypot(dx,dy);
 
-      // Небольшое трение при скольжении по штырьку
-      r.vx*=.93;
-      r.vy*=.93;
+        if(d<.001){
+          const angle=i*2.17+j*1.31;
+          dx=Math.cos(angle)*.01;
+          dy=Math.sin(angle)*.01;
+          d=.01;
+        }
+
+        if(d>=RING_DISTANCE)continue;
+
+        const nx=dx/d;
+        const ny=dy/d;
+        const overlap=RING_DISTANCE-d;
+        const aFixed=a.mounted||a.mounting;
+        const bFixed=b.mounted||b.mounting;
+
+        if(!aFixed&&!bFixed){
+          const correction=overlap*.5;
+          a.x-=nx*correction;
+          a.y-=ny*correction;
+          b.x+=nx*correction;
+          b.y+=ny*correction;
+        }else if(!aFixed){
+          a.x-=nx*overlap;
+          a.y-=ny*overlap;
+        }else if(!bFixed){
+          b.x+=nx*overlap;
+          b.y+=ny*overlap;
+        }
+      }
+    }
+  }
+
+  for(let i=0;i<rings.length;i++){
+    for(let j=i+1;j<rings.length;j++){
+      const a=rings[i],b=rings[j];
+
+      if(a.mounting||a.mounted||b.mounting||b.mounted)continue;
+
+      const dx=b.x-a.x;
+      const dy=b.y-a.y;
+      const d=Math.hypot(dx,dy);
+
+      if(d>RING_DISTANCE+1||d<.001)continue;
+
+      const nx=dx/d;
+      const ny=dy/d;
+      const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+
+      if(rel<0){
+        const impulse=-(1+.22)*rel*.5;
+
+        a.vx-=impulse*nx;
+        a.vy-=impulse*ny;
+        b.vx+=impulse*nx;
+        b.vy+=impulse*ny;
+      }
     }
   }
 }
 
-/* ======================================================
+/* =========================================
    ФИЗИКА КОЛЕЦ
-   ====================================================== */
+========================================= */
 
 function updateRings(dt){
   for(const r of rings){
-    if(r.mounted)continue;
+    if(r.mounted||r.mounting)continue;
 
+    const oldX=r.x;
     const oldY=r.y;
+    const flow=getRingFlow(r);
 
-    const wx=sample(U,r.x,r.y);
-    const wy=sample(V,r.x,r.y);
+    const personalDrift=
+      Math.sin(r.y*.022+r.flowSeed)*15+
+      Math.sin(r.x*.018+r.flowSeed*1.7)*5;
 
-    // Сопротивление воды и перенос её скоростью
-    const drag=2.9;
-    r.vx+=(wx-r.vx)*drag*dt;
-    r.vy+=(wy-r.vy)*drag*dt;
+    const targetVX=flow.x+personalDrift;
+    r.vx+=(targetVX-r.vx)*2.5*dt;
 
-    // Гравитация и небольшая плавучесть
-    r.vy+=205*dt;
+    const WATER_RESPONSE=2.4;
+    const GRAVITY=260;
 
-    r.vx*=Math.pow(.996,dt*60);
-    r.vy*=Math.pow(.997,dt*60);
+    r.vy+=(flow.y-r.vy)*WATER_RESPONSE*dt;
+    r.vy+=GRAVITY*dt;
+
+    r.vx*=Math.pow(.9995,dt*60);
+    r.vy*=Math.pow(.9995,dt*60);
 
     r.x+=r.vx*dt;
     r.y+=r.vy*dt;
 
     r.angle+=r.spin*dt;
-    r.spin+=(wx-r.vx)*.0007;
-    r.spin*=Math.pow(.98,dt*60);
+    r.spin+=(flow.x-r.vx)*.0007;
+    r.spin*=Math.pow(.985,dt*60);
 
-    // Стенки камеры
     if(r.x-OUTER<chamber.left){
       r.x=chamber.left+OUTER;
-      r.vx=Math.abs(r.vx)*.38;
+      r.vx=Math.max(0,Math.abs(r.vx)*.38);
     }
 
     if(r.x+OUTER>chamber.right){
       r.x=chamber.right-OUTER;
-      r.vx=-Math.abs(r.vx)*.38;
+      r.vx=Math.min(0,-Math.abs(r.vx)*.38);
     }
 
     if(r.y-OUTER<chamber.top+4){
@@ -403,80 +448,37 @@ function updateRings(dt){
       r.vy=Math.abs(r.vy)*.28;
     }
 
-    // Дно
-    const floor=558;
-    if(r.y+OUTER>floor){
-      r.y=floor-OUTER;
+    if(r.y+OUTER>FLOOR){
+      r.y=FLOOR-OUTER;
       if(r.vy>55)r.vy=-r.vy*.10;
       else r.vy=0;
-      r.vx*=.9;
+      r.vx*=.96;
     }
 
-    // Сначала проверяем вход через кончик.
     for(const peg of pegs){
-      if(tryMount(r,peg,oldY))break;
-    }
-
-    if(r.mounted)continue;
-
-    // Затем столкновения с телом штырьков.
-    for(const peg of pegs){
-      collideWithPeg(r,peg);
+      if(tryMount(r,peg,oldX,oldY))break;
     }
   }
 
   collideRings();
-}
 
-function collideRings(){
-  for(let pass=0;pass<3;pass++){
-    for(let i=0;i<rings.length;i++){
-      for(let j=i+1;j<rings.length;j++){
-        const a=rings[i],b=rings[j];
+  for(const r of rings){
+    if(r.mounted||r.mounting)continue;
 
-        if(a.mounted&&b.mounted)continue;
-
-        // Насаженные кольца остаются твёрдыми объектами.
-        // Свободное кольцо не может проходить сквозь них.
-        const dx=b.x-a.x,dy=b.y-a.y;
-        const d=Math.hypot(dx,dy);
-        const min=OUTER*1.65;
-
-        if(d>0&&d<min){
-          const nx=dx/d,ny=dy/d;
-          const overlap=min-d;
-
-          if(!a.mounted){
-            a.x-=nx*overlap*(b.mounted?1:.5);
-            a.y-=ny*overlap*(b.mounted?1:.5);
-          }
-          if(!b.mounted){
-            b.x+=nx*overlap*(a.mounted?1:.5);
-            b.y+=ny*overlap*(a.mounted?1:.5);
-          }
-
-          const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-          if(rel<0){
-            const impulse=rel*.38;
-
-            if(!a.mounted){
-              a.vx+=impulse*nx;
-              a.vy+=impulse*ny;
-            }
-            if(!b.mounted){
-              b.vx-=impulse*nx;
-              b.vy-=impulse*ny;
-            }
-          }
-        }
-      }
+    if(r.y+OUTER>FLOOR){
+      r.y=FLOOR-OUTER;
+      if(r.vy>0)r.vy=0;
     }
+
+    r.x=clamp(r.x,chamber.left+OUTER,chamber.right-OUTER);
   }
+
+  updateMounting(dt);
 }
 
-/* ======================================================
+/* =========================================
    ЧАСТИЦЫ И ЗВУК
-   ====================================================== */
+========================================= */
 
 function bubbles(x,y,count){
   for(let i=0;i<count;i++){
@@ -526,9 +528,9 @@ function sound(catchSound=false){
   }catch(e){}
 }
 
-/* ======================================================
-   ВИНТАЖНЫЙ ДИЗАЙН
-   ====================================================== */
+/* =========================================
+   ВИЗУАЛ
+========================================= */
 
 function roundRect(x,y,w,h,r){
   ctx.beginPath();
@@ -536,7 +538,6 @@ function roundRect(x,y,w,h,r){
 }
 
 function drawBody(){
-  // Тёплый кремовый корпус
   const body=ctx.createLinearGradient(0,10,0,750);
   body.addColorStop(0,"#f5e9c9");
   body.addColorStop(.45,"#e8d8ae");
@@ -556,7 +557,6 @@ function drawBody(){
   roundRect(25,25,340,710,26);
   ctx.stroke();
 
-  // Верхняя панель
   ctx.fillStyle="#315b58";
   roundRect(35,30,320,91,17);
   ctx.fill();
@@ -575,16 +575,14 @@ function drawBody(){
   ctx.font="10px Georgia";
   ctx.fillText("THE ORIGINAL WATER GAME",195,87);
 
-  // Счётчик
   ctx.fillStyle="#1d302d";
   roundRect(145,96,100,29,8);
   ctx.fill();
 
   ctx.fillStyle="#d6e0a9";
   ctx.font="bold 15px monospace";
-  ctx.fillText(String(score).padStart(2,"0")+" / 05",195,116);
+  ctx.fillText(String(score).padStart(2,"0")+" / 07",195,116);
 
-  // Сброс
   ctx.fillStyle="#e9d8b3";
   roundRect(311,42,33,33,9);
   ctx.fill();
@@ -595,7 +593,6 @@ function drawBody(){
 }
 
 function drawChamber(){
-  // Рамка камеры
   const frame=ctx.createLinearGradient(0,140,0,610);
   frame.addColorStop(0,"#a6c5a9");
   frame.addColorStop(.5,"#628f83");
@@ -610,7 +607,6 @@ function drawChamber(){
   roundRect(34,143,322,463,24);
   ctx.stroke();
 
-  // Стекло
   const glass=ctx.createLinearGradient(0,153,0,595);
   glass.addColorStop(0,"rgba(218,242,219,.75)");
   glass.addColorStop(.5,"rgba(139,201,187,.44)");
@@ -624,7 +620,6 @@ function drawChamber(){
   roundRect(43,153,304,442,17);
   ctx.clip();
 
-  // Полупрозрачные следы движения воды
   for(let y=0;y<NY;y+=2){
     for(let x=0;x<NX;x+=2){
       const k=idx(x,y);
@@ -640,23 +635,19 @@ function drawChamber(){
     }
   }
 
-  // Нижняя вода
   const water=ctx.createLinearGradient(0,455,0,590);
   water.addColorStop(0,"rgba(93,169,157,.08)");
   water.addColorStop(1,"rgba(34,105,99,.3)");
   ctx.fillStyle=water;
   ctx.fillRect(43,455,304,140);
-
   ctx.restore();
 
-  // Стеклянные блики
   ctx.fillStyle="rgba(255,255,255,.32)";
   roundRect(51,164,5,390,3);
   ctx.fill();
   roundRect(334,164,3,390,2);
   ctx.fill();
 
-  // Декоративная шкала
   ctx.strokeStyle="rgba(255,244,211,.45)";
   ctx.lineWidth=1;
   for(let y=190;y<440;y+=25){
@@ -669,27 +660,33 @@ function drawChamber(){
 
 function drawPegs(){
   pegs.forEach(peg=>{
-    // Основание
-    ctx.fillStyle="#315d58";
+    ctx.save();
+
+    ctx.fillStyle="rgba(49,93,88,.78)";
     roundRect(peg.x-13,peg.base-5,26,13,5);
     ctx.fill();
 
-    // Тело штырька
     const g=ctx.createLinearGradient(peg.x-5,0,peg.x+5,0);
-    g.addColorStop(0,"#345f58");
-    g.addColorStop(.35,"#d5e5c4");
-    g.addColorStop(.65,"#f8f2d8");
-    g.addColorStop(1,"#4c796b");
+    g.addColorStop(0,"rgba(52,95,88,.12)");
+    g.addColorStop(.35,"rgba(213,229,196,.28)");
+    g.addColorStop(.65,"rgba(248,242,216,.38)");
+    g.addColorStop(1,"rgba(76,121,107,.12)");
 
     ctx.fillStyle=g;
-    roundRect(peg.x-4,peg.tip,8,peg.base-peg.tip,3);
+    roundRect(peg.x-3.5,peg.tip,7,peg.base-peg.tip,3);
     ctx.fill();
 
-    // Верхушка
-    ctx.fillStyle="#e8e4c6";
+    ctx.strokeStyle="rgba(255,255,235,.28)";
+    ctx.lineWidth=1;
+    roundRect(peg.x-3.5,peg.tip,7,peg.base-peg.tip,3);
+    ctx.stroke();
+
+    ctx.fillStyle="rgba(232,228,198,.5)";
     ctx.beginPath();
-    ctx.arc(peg.x,peg.tip+1,4,0,Math.PI*2);
+    ctx.arc(peg.x,peg.tip+1,3.5,0,Math.PI*2);
     ctx.fill();
+
+    ctx.restore();
   });
 }
 
@@ -698,13 +695,11 @@ function drawRing(r){
   ctx.translate(r.x,r.y);
   ctx.rotate(r.angle);
 
-  // Тень
   ctx.beginPath();
   ctx.ellipse(2,5,OUTER+1,7,0,0,Math.PI*2);
   ctx.fillStyle="rgba(32,43,33,.2)";
   ctx.fill();
 
-  // Объёмный внешний обод
   ctx.beginPath();
   ctx.arc(0,0,OUTER,0,Math.PI*2);
   ctx.strokeStyle="#72512e";
@@ -717,14 +712,12 @@ function drawRing(r){
   ctx.lineWidth=7;
   ctx.stroke();
 
-  // Светлый блик
   ctx.beginPath();
   ctx.arc(-1,-2,OUTER-1,Math.PI*1.05,Math.PI*1.78);
   ctx.strokeStyle="rgba(255,246,209,.95)";
   ctx.lineWidth=2;
   ctx.stroke();
 
-  // Внутренний край отверстия
   ctx.beginPath();
   ctx.arc(0,0,INNER,0,Math.PI*2);
   ctx.strokeStyle="#5c472e";
@@ -752,23 +745,19 @@ function drawParticles(){
 }
 
 function drawButtons(){
-  const data=[
-    {x:105,side:0},
-    {x:285,side:1}
-  ];
+  const data=[{x:105,side:0},{x:285,side:1}];
 
   data.forEach(b=>{
     const f=pulseFlash[b.side];
+    const held=[...pumpPointers.values()].some(p=>p.side===b.side);
 
-    // Тень
     ctx.fillStyle="rgba(58,42,24,.25)";
     ctx.beginPath();
     ctx.ellipse(b.x,685,59,12,0,0,Math.PI*2);
     ctx.fill();
 
-    // Пластиковая кнопка
     const g=ctx.createLinearGradient(0,620,0,685);
-    g.addColorStop(0,f>.1?"#ffdb91":"#f5bd62");
+    g.addColorStop(0,(f>.1||held)?"#ffdb91":"#f5bd62");
     g.addColorStop(.45,"#d88b3d");
     g.addColorStop(1,"#995b32");
 
@@ -788,7 +777,7 @@ function drawButtons(){
 
     ctx.fillStyle="#fff0cb";
     ctx.font="bold 9px Georgia";
-    ctx.fillText("PUSH",b.x,675);
+    ctx.fillText(held?"PUMP":"PUSH",b.x,675);
   });
 
   ctx.fillStyle="#6c5b3e";
@@ -804,45 +793,50 @@ function draw(){
 
   drawBody();
   drawChamber();
-  drawPegs();
 
-  // Свободные кольца и насаженные кольца
-  // рисуются одинаково, но насаженные неподвижны.
-  rings.forEach(drawRing);
+  rings.filter(r=>r.mounting||r.mounted).forEach(drawRing);
+  drawPegs();
+  rings.filter(r=>!r.mounting&&!r.mounted).forEach(drawRing);
 
   drawParticles();
   drawButtons();
 }
 
-/* ======================================================
-   НАКЛОН
-   ====================================================== */
+/* =========================================
+   НАКЛОН ТЕЛЕФОНА
+========================================= */
 
 async function enableTilt(){
+  if(tiltRequested)return;
+  tiltRequested=true;
+
   try{
-    if(typeof DeviceOrientationEvent!=="undefined"&&
-       typeof DeviceOrientationEvent.requestPermission==="function"){
+    if(typeof DeviceOrientationEvent==="undefined")return;
+
+    if(typeof DeviceOrientationEvent.requestPermission==="function"){
       const result=await DeviceOrientationEvent.requestPermission();
       if(result!=="granted")return;
     }
 
     window.addEventListener("deviceorientation",e=>{
-      if(e.gamma===null)return;
+      if(e.gamma===null||e.beta===null)return;
+
       const x=clamp(e.gamma/35,-1,1);
       const y=clamp((e.beta-45)/40,-1,1);
+
       tiltX=mix(tiltX,x,.13);
       tiltY=mix(tiltY,y,.13);
+      sensorActive=true;
     });
 
-    sensorActive=true;
   }catch(e){
     sensorActive=false;
   }
 }
 
-/* ======================================================
+/* =========================================
    УПРАВЛЕНИЕ
-   ====================================================== */
+========================================= */
 
 function pointer(e){
   const rect=canvas.getBoundingClientRect();
@@ -852,27 +846,52 @@ function pointer(e){
   };
 }
 
-canvas.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  const p=pointer(e);
+function release(e){
+  pumpPointers.delete(e.pointerId);
 
-  if(p.x>305&&p.y<85){
-    enableTilt();
-    return;
+  if(activePointer===e.pointerId){
+    activePointer=null;
+    pointerStart=null;
   }
 
-  if(p.x>260&&p.x<305&&p.y<85){
+  try{
+    if(canvas.hasPointerCapture(e.pointerId)){
+      canvas.releasePointerCapture(e.pointerId);
+    }
+  }catch(err){}
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+
+  if(!tiltRequested)enableTilt();
+
+  const p=pointer(e);
+
+  try{
+    canvas.setPointerCapture(e.pointerId);
+  }catch(err){}
+
+  if(p.x>305&&p.y<85){
     resetGame();
     return;
   }
 
-  // Одно нажатие — один импульс.
+  /* Нажатие на помпу: немедленный импульс,
+     затем автоматические повторения при удержании. */
   if(p.y>610&&p.y<700){
-    pumpPulse(p.x<195?0:1);
+    const side=p.x<195?0:1;
+
+    pumpPulse(side);
+
+    pumpPointers.set(e.pointerId,{
+      side,
+      nextPulse:performance.now()+PUMP_REPEAT_MS
+    });
+
     return;
   }
 
-  // Резервный наклон пальцем
   if(p.y>150&&p.y<590&&!sensorActive){
     activePointer=e.pointerId;
     pointerStart={x:p.x,y:p.y};
@@ -880,34 +899,33 @@ canvas.addEventListener("pointerdown",e=>{
 });
 
 canvas.addEventListener("pointermove",e=>{
-  if(activePointer!==e.pointerId||!pointerStart)return;
-  const p=pointer(e);
-  tiltX=clamp((p.x-pointerStart.x)/90,-1,1);
-  tiltY=clamp((p.y-pointerStart.y)/100,-1,1);
-});
-
-function release(e){
-  if(activePointer===e.pointerId){
-    activePointer=null;
-    pointerStart=null;
+  if(activePointer===e.pointerId&&pointerStart){
+    const p=pointer(e);
+    tiltX=clamp((p.x-pointerStart.x)/90,-1,1);
+    tiltY=clamp((p.y-pointerStart.y)/100,-1,1);
   }
-}
+});
 
 canvas.addEventListener("pointerup",release);
 canvas.addEventListener("pointercancel",release);
+canvas.addEventListener("lostpointercapture",release);
 
 window.addEventListener("blur",()=>{
   activePointer=null;
   pointerStart=null;
+  pumpPointers.clear();
 });
 
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden)lastTime=0;
+  if(document.hidden){
+    lastTime=0;
+    pumpPointers.clear();
+  }
 });
 
-/* ======================================================
+/* =========================================
    ЦИКЛ
-   ====================================================== */
+========================================= */
 
 function loop(time){
   if(!lastTime)lastTime=time;
@@ -915,9 +933,12 @@ function loop(time){
   lastTime=time;
 
   if(dt>0){
+    updateHeldPumps(time);
+
     updateWater(dt);
     updateRings(dt);
     updateParticles(dt);
+
     pulseFlash[0]=Math.max(0,pulseFlash[0]-dt*4);
     pulseFlash[1]=Math.max(0,pulseFlash[1]-dt*4);
   }
