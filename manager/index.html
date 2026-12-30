@@ -1,10 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f6f4">
   <title>Studio — Менеджерская</title>
+
+  <!-- Telegram Mini Apps SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
     * {
@@ -19,10 +23,15 @@
       background: #f5f6f4;
     }
 
+    body {
+      height: 100dvh;
+    }
+
     iframe {
       display: block;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       border: 0;
       background: white;
     }
@@ -33,14 +42,37 @@
       font: 15px Arial, sans-serif;
       color: #333;
     }
+
+    /* Диагностика — только при ?tgdebug=1 */
+    #tg-debug {
+      display: none;
+      position: fixed;
+      z-index: 99999;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(20, 20, 20, .92);
+      color: white;
+      font: 12px/1.5 monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      pointer-events: none;
+    }
+
+    body.debug #tg-debug {
+      display: block;
+    }
   </style>
 </head>
 
 <body>
+
   <iframe
     id="studio"
     src="https://script.google.com/macros/s/AKfycbxU6P4oPjc90RvqG6l_i4yhHmg3AkTxy7UuWX8r19yGezaypDj6SlODTgmMk2wmeIFHFQ/exec"
-    allow="clipboard-read; clipboard-write"
+    allow="clipboard-read; clipboard-write; fullscreen"
     allowfullscreen>
   </iframe>
 
@@ -48,5 +80,142 @@
     Не удалось загрузить Studio.
     Проверьте подключение и попробуйте ещё раз.
   </div>
+
+  <div id="tg-debug"></div>
+
+  <script>
+    (() => {
+      const tg = window.Telegram?.WebApp;
+      const frame = document.getElementById('studio');
+      const debug = document.getElementById('tg-debug');
+
+      const isDebug = new URLSearchParams(location.search)
+        .get('tgdebug') === '1';
+
+      if (isDebug) {
+        document.body.classList.add('debug');
+      }
+
+      let frameLoaded = false;
+
+      function getTelegramInfo() {
+        if (!tg) {
+          return {
+            isTelegram: false,
+            platform: 'browser',
+            version: null,
+            colorScheme: 'light',
+            initData: '',
+            themeParams: {},
+            viewportHeight: window.innerHeight,
+            viewportStableHeight: window.innerHeight,
+            isExpanded: false,
+            safeAreaInset: {},
+            contentSafeAreaInset: {}
+          };
+        }
+
+        return {
+          isTelegram: true,
+          platform: tg.platform,
+          version: tg.version,
+          colorScheme: tg.colorScheme,
+          initData: tg.initData || '',
+          themeParams: tg.themeParams || {},
+          viewportHeight: tg.viewportHeight,
+          viewportStableHeight: tg.viewportStableHeight,
+          isExpanded: tg.isExpanded,
+          isFullscreen: tg.isFullscreen || false,
+          safeAreaInset: tg.safeAreaInset || {},
+          contentSafeAreaInset: tg.contentSafeAreaInset || {}
+        };
+      }
+
+      function sendDataToStudio() {
+        if (!frame.contentWindow || !frameLoaded) return;
+
+        const payload = {
+          type: 'STUDIO_TELEGRAM_INIT',
+          data: getTelegramInfo()
+        };
+
+        // iframe загружается с Google Apps Script,
+        // поэтому origin может измениться после перенаправления.
+        frame.contentWindow.postMessage(payload, '*');
+
+        updateDebug();
+      }
+
+      function updateDebug() {
+        if (!isDebug) return;
+
+        const info = getTelegramInfo();
+
+        debug.textContent = [
+          'STUDIO MINI APP DIAGNOSTICS',
+          '---------------------------',
+          'Telegram: ' + info.isTelegram,
+          'Platform: ' + info.platform,
+          'API version: ' + (info.version || '—'),
+          'Color scheme: ' + info.colorScheme,
+          'Viewport: ' + Math.round(info.viewportHeight) + ' px',
+          'Stable viewport: ' + Math.round(info.viewportStableHeight) + ' px',
+          'Expanded: ' + info.isExpanded,
+          'Fullscreen: ' + info.isFullscreen,
+          'initData: ' + (info.initData ? 'received' : 'empty'),
+          'Iframe loaded: ' + frameLoaded,
+          'Screen: ' + window.innerWidth + ' × ' + window.innerHeight
+        ].join('\n');
+      }
+
+      frame.addEventListener('load', () => {
+        frameLoaded = true;
+        sendDataToStudio();
+      });
+
+      if (!tg) {
+        updateDebug();
+        return;
+      }
+
+      try {
+        tg.ready();
+        tg.expand();
+
+        if (typeof tg.disableVerticalSwipes === 'function') {
+          tg.disableVerticalSwipes();
+        }
+
+        // Полноэкранный режим доступен не во всех версиях Telegram.
+        if (typeof tg.requestFullscreen === 'function') {
+          try {
+            tg.requestFullscreen();
+          } catch (error) {
+            console.warn('Fullscreen unavailable:', error);
+          }
+        }
+
+        tg.onEvent('viewportChanged', () => {
+          sendDataToStudio();
+        });
+
+        tg.onEvent('themeChanged', () => {
+          sendDataToStudio();
+        });
+
+        if (typeof tg.onEvent === 'function') {
+          tg.onEvent('fullscreenChanged', () => {
+            sendDataToStudio();
+          });
+        }
+
+        updateDebug();
+
+      } catch (error) {
+        console.error('Telegram initialization error:', error);
+      }
+    })();
+  </script>
+
 </body>
 </html>
